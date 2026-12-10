@@ -126,7 +126,6 @@ function buildMetrics(A, B) {
     metric('cumplimiento', 'Resueltos ÷ creados', cumplimiento(ra), cumplimiento(rb), 'up', '%'),
     metric('horas_promedio', 'Tiempo promedio de resolución (h hábiles)', ra.horas_promedio, rb.horas_promedio, 'down', 'h'),
     metric('largos', 'Tickets largos (>3 días hábiles)', ra.largos, rb.largos, 'down'),
-    metric('sin_inicio', 'Cerrados sin pasar por En progreso', ra.sin_inicio, rb.sin_inicio, 'down'),
     metric('responsables', 'Responsables con tickets resueltos', personas(A).length, personas(B).length, null),
     metric('por_responsable', 'Resueltos por responsable (promedio)', porPersona(A), porPersona(B), 'up'),
     metric('tiendas', 'Tiendas atendidas', tiendasAtendidas(A), tiendasAtendidas(B), null),

@@ -107,7 +107,7 @@ test('métricas: diferencia, porcentaje y si es mejora o no según la dirección
   assert.strictEqual(m.horas_promedio.porcentaje, -33.3);
   assert.strictEqual(m.horas_promedio.tendencia, 'mejora', 'bajar el tiempo es mejora');
   assert.strictEqual(m.largos.tendencia, 'mejora');
-  assert.strictEqual(m.sin_inicio.tendencia, 'empeora');
+  assert.strictEqual(m.sin_inicio, undefined, 'cerrar desde OPEN también es resolver: no se compara como problema');
   assert.strictEqual(m.creados.tendencia, null, 'creados es informativo');
   assert.strictEqual(m.cumplimiento.a, 80);
   assert.strictEqual(m.cumplimiento.b, 50);

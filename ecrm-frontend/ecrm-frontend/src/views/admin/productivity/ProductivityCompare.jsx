@@ -45,6 +45,12 @@ function lastYearKey(type, key) {
   if (type === 'semester') { const [y, s] = key.split('-S'); return `${Number(y) - 1}-S${s}`; }
   return String(Number(key) - 1);
 }
+// Nombre corto para encabezados de columna: "dic 2026", "S2 2026", "2026"
+function shortKey(type, key) {
+  if (type === 'month') { const [y, m] = key.split('-').map(Number); return `${MONTHS[m - 1]} ${y}`; }
+  if (type === 'semester') { const [y, s] = key.split('-S'); return `S${s} ${y}`; }
+  return String(key);
+}
 function keyLabel(type, key) {
   if (type === 'month') { const [y, m] = key.split('-').map(Number); return `${MONTHS_LONG[m - 1]} ${y}`; }
   if (type === 'semester') { const [y, s] = key.split('-S'); return `${s === '1' ? '1.er' : '2.º'} semestre ${y}`; }
@@ -105,7 +111,7 @@ function Delta({ d, pct, dir, unit }) {
 }
 
 // Barras A vs B alineadas por posición (día 1 con día 1 / mes 1 con mes 1)
-function PairChart({ serie, field, labelA, labelB }) {
+function PairChart({ serie, field, labelA, labelB, names }) {
   const [hover, setHover] = useState(null);
   const n = Math.max(serie.a.length, serie.b.length);
   if (!n) return null;
@@ -150,8 +156,8 @@ function PairChart({ serie, field, labelA, labelB }) {
         <Table
           columns={[
             { key: 'p', label: serie.unidad === 'día' ? 'Día' : 'Mes', render: (r) => tick(r) },
-            { key: 'a', label: 'A', num: true, render: (r) => r.a?.[field] ?? '—' },
-            { key: 'b', label: 'B', num: true, render: (r) => r.b?.[field] ?? '—' }
+            { key: 'a', label: names.a, num: true, render: (r) => r.a?.[field] ?? '—' },
+            { key: 'b', label: names.b, num: true, render: (r) => r.b?.[field] ?? '—' }
           ]}
           rows={rows}
         />
@@ -196,9 +202,9 @@ function buildCsv(d) {
 }
 
 // Celdas "A · B · Δ" para los desgloses
-const pairCols = (key, label, unit) => [
-  { key: `${key}_a`, label: `${label} A`, num: true, render: (r) => fmtNum(r[key].a, unit) },
-  { key: `${key}_b`, label: `${label} B`, num: true, render: (r) => fmtNum(r[key].b, unit) },
+const pairCols = (key, label, unit, names) => [
+  { key: `${key}_a`, label: `${label} ${names.a}`, num: true, render: (r) => fmtNum(r[key].a, unit) },
+  { key: `${key}_b`, label: `${label} ${names.b}`, num: true, render: (r) => fmtNum(r[key].b, unit) },
   { key: `${key}_d`, label: 'Cambio', num: true, render: (r) => <Delta d={r[key].diferencia} pct={r[key].porcentaje} dir={unit === 'h' ? 'down' : 'up'} unit={unit} /> }
 ];
 
@@ -260,6 +266,7 @@ export default function ProductivityCompare({ people }) {
 
   const A = data?.periodos.a;
   const B = data?.periodos.b;
+  const names = data ? { a: shortKey(data.tipo, A.key), b: shortKey(data.tipo, B.key) } : { a: 'A', b: 'B' };
   const highlights = useMemo(() => {
     if (!data) return { up: [], down: [] };
     const withDir = data.metricas.filter((m) => m.tendencia === 'mejora' || m.tendencia === 'empeora');
@@ -381,13 +388,13 @@ export default function ProductivityCompare({ people }) {
             </Section>
           </div>
 
-          <Section title="Todas las métricas" hint="Diferencia = A − B. El porcentaje es el cambio respecto a B. Verde/rojo solo en métricas donde subir o bajar es mejor; el resto es informativo.">
+          <Section title="Todas las métricas" hint={`A es ${A.label}, B es ${B.label}. Cambio = A − B (el porcentaje es respecto a B). En tiempo de resolución y tickets largos, bajar es mejora; en resueltos, cumplimiento y revisiones, subir es mejora. Las métricas sin flecha son informativas.`}>
             <Table
               columns={[
                 { key: 'label', label: 'Métrica' },
-                { key: 'a', label: 'A', num: true, render: (m) => fmtNum(m.a, m.unidad) },
-                { key: 'b', label: 'B', num: true, render: (m) => fmtNum(m.b, m.unidad) },
-                { key: 'diferencia', label: 'Cambio', num: true, render: (m) => <Delta d={m.diferencia} pct={m.porcentaje} dir={m.mejor_si} unit={m.unidad} /> },
+                { key: 'a', label: `A · ${names.a}`, num: true, render: (m) => fmtNum(m.a, m.unidad) },
+                { key: 'b', label: `B · ${names.b}`, num: true, render: (m) => fmtNum(m.b, m.unidad) },
+                { key: 'diferencia', label: `Cambio vs ${names.b}`, num: true, render: (m) => <Delta d={m.diferencia} pct={m.porcentaje} dir={m.mejor_si} unit={m.unidad} /> },
                 { key: 'tendencia', label: 'Tendencia', render: (m) => <Trend value={m.tendencia} /> }
               ]}
               rows={data.metricas}
@@ -399,7 +406,7 @@ export default function ProductivityCompare({ people }) {
               <button type="button" onClick={() => setField('cerrados')} style={btn(field === 'cerrados')} aria-pressed={field === 'cerrados'}>Resueltos</button>
               <button type="button" onClick={() => setField('creados')} style={btn(field === 'creados')} aria-pressed={field === 'creados'}>Creados</button>
             </div>
-            <PairChart serie={data.serie} field={field} labelA={A.label} labelB={B.label} />
+            <PairChart serie={data.serie} field={field} labelA={A.label} labelB={B.label} names={names} />
           </Section>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: '20px' }}>
@@ -407,8 +414,8 @@ export default function ProductivityCompare({ people }) {
               <Table
                 columns={[
                   { key: 'responsable', label: 'Responsable', render: (r) => displayName(r.responsable) },
-                  ...pairCols('resueltos', 'Resueltos'),
-                  ...pairCols('horas_promedio', 'Prom.', 'h')
+                  ...pairCols('resueltos', 'Resueltos', '', names),
+                  ...pairCols('horas_promedio', 'Prom.', 'h', names)
                 ]}
                 rows={data.por_responsable}
               />
@@ -418,8 +425,8 @@ export default function ProductivityCompare({ people }) {
               <Table
                 columns={[
                   { key: 'store_id', label: 'Tienda' },
-                  ...pairCols('creados', 'Creados'),
-                  ...pairCols('cerrados', 'Cerrados')
+                  ...pairCols('creados', 'Creados', '', names),
+                  ...pairCols('cerrados', 'Cerrados', '', names)
                 ]}
                 rows={data.por_tienda}
               />
@@ -430,8 +437,8 @@ export default function ProductivityCompare({ people }) {
                 <Table
                   columns={[
                     { key: 'revisor', label: 'Revisor', render: (r) => displayName(r.revisor) },
-                    ...pairCols('revisiones', 'Revisiones'),
-                    ...pairCols('tiendas', 'Tiendas')
+                    ...pairCols('revisiones', 'Revisiones', '', names),
+                    ...pairCols('tiendas', 'Tiendas', '', names)
                   ]}
                   rows={data.por_revisor}
                 />
