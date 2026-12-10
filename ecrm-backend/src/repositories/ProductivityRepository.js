@@ -194,6 +194,28 @@ async function getTrend(f) {
   return rowsOf(r).map((x) => ({ dia: x.dia, creados: num(x.creados), cerrados: num(x.cerrados) }));
 }
 
+// 4b) Serie mensual (meses de Lima): creados vs resueltos/cerrados. Para comparar semestres y años.
+async function getMonthly(f) {
+  const a = assigneeClause(f);
+  const r = await db.raw(`
+    WITH meses AS (
+      SELECT generate_series(date_trunc('month', ?::date), ?::date, interval '1 month')::date AS mes
+    ),
+    base AS (
+      SELECT CASE WHEN ${inRange('t.created_at')} THEN date_trunc('month', t.created_at AT TIME ZONE '${TZ}')::date END AS creado,
+             CASE WHEN ${STATUS} IN ${DONE} AND t.closed_at IS NOT NULL AND ${inRange('t.closed_at')}
+                  THEN date_trunc('month', t.closed_at AT TIME ZONE '${TZ}')::date END AS cerrado
+      FROM tickets t
+      WHERE true${a.sql}
+    )
+    SELECT to_char(m.mes, 'YYYY-MM') AS mes,
+           (SELECT COUNT(*) FROM base b WHERE b.creado = m.mes)::int AS creados,
+           (SELECT COUNT(*) FROM base b WHERE b.cerrado = m.mes)::int AS cerrados
+    FROM meses m
+    ORDER BY m.mes`, [f.from, f.to, ...rangeBindings(f), ...rangeBindings(f), ...a.bindings]);
+  return rowsOf(r).map((x) => ({ mes: x.mes, creados: num(x.creados), cerrados: num(x.cerrados) }));
+}
+
 // 5) Revisiones diarias de tiendas por revisor (review_date ya es un día)
 async function getReviews(f) {
   const who = (f.assignee ? ' AND lower(btrim(reviewer_name)) = lower(?)' : '')
@@ -293,4 +315,8 @@ async function getReport(query) {
   };
 }
 
-module.exports = { getReport, parseFilters, FilterError, UNASSIGNED_LABEL, limaToday };
+module.exports = {
+  getReport, parseFilters, FilterError, UNASSIGNED_LABEL, limaToday, addDays,
+  // Consultas sueltas (las usa el comparador de períodos)
+  queries: { getSummary, getResolved, getStores, getTrend, getMonthly, getReviews, getActivity, optional }
+};

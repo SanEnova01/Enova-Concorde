@@ -1,84 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
 import crmApi from '../../api/crmApi';
+import {
+  COLOR_CREADOS, COLOR_CERRADOS, UNASSIGNED, UNASSIGNED_DISPLAY, displayName, limaToday, shiftDays,
+  fmtHours, card, input
+} from './productivity/shared';
+import { Section, Table } from './productivity/ui';
+import ProductivityCompare from './productivity/ProductivityCompare';
 
 // Productividad del equipo (Concorde Tools). Todos los cálculos vienen hechos del backend
 // (GET /api/productivity); aquí solo se muestran.
-
-const COLOR_CREADOS = '#2a78d6';
-const COLOR_CERRADOS = '#eb6834';
-// El backend usa 'Sin asignar' (también como valor del filtro); en pantalla se muestra como el equipo
-const UNASSIGNED = 'Sin asignar';
-const UNASSIGNED_DISPLAY = 'Enova Team';
-const displayName = (n) => (n === UNASSIGNED ? UNASSIGNED_DISPLAY : n);
-
-const limaToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date());
-const shiftDays = (ymd, n) => {
-  const d = new Date(`${ymd}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-};
-// Tiempos de resolución en horas HÁBILES (L-V 9:00-19:00 Lima): 1 día hábil = 10 h
-const WORK_HOURS_PER_DAY = 10;
-const fmtHours = (h) => {
-  if (h === null || h === undefined) return '—';
-  if (h < 2 * WORK_HOURS_PER_DAY) return `${h} h`;
-  return `${Math.round((h / WORK_HOURS_PER_DAY) * 10) / 10} d`;
-};
-
-const card = {
-  border: '2px solid #111',
-  borderRadius: '6px',
-  padding: '16px',
-  backgroundColor: '#fff',
-  boxShadow: '3px 3px 0px #111',
-  minWidth: 0
-};
-const th = { textAlign: 'left', padding: '6px 8px', borderBottom: '2px solid #111', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.5px', whiteSpace: 'nowrap' };
-const thNum = { ...th, textAlign: 'right' };
-const td = { padding: '6px 8px', borderBottom: '1px solid #eee', fontSize: '13px' };
-const tdNum = { ...td, textAlign: 'right', fontVariantNumeric: 'tabular-nums' };
-const input = { padding: '6px 8px', border: '2px solid #111', borderRadius: '4px', fontSize: '13px', background: '#fff' };
-
-function Section({ title, hint, children }) {
-  return (
-    <section style={card}>
-      <h2 style={{ margin: '0 0 4px 0', fontSize: '15px', fontWeight: 900 }}>{title}</h2>
-      {hint && <p style={{ margin: '0 0 12px 0', fontSize: '12px', color: '#666' }}>{hint}</p>}
-      {children}
-    </section>
-  );
-}
-
-function Table({ columns, rows, empty = 'Sin datos en este período.' }) {
-  if (!rows || rows.length === 0) return <p style={{ fontSize: '13px', color: '#666', margin: 0 }}>{empty}</p>;
-  return (
-    <div style={{ overflowX: 'auto' }}>
-      <table className="crm-table-data m-cards pv-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
-        <thead>
-          <tr>{columns.map((c) => <th key={c.key} style={c.num ? thNum : th}>{c.label}</th>)}</tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={i}>
-              {columns.map((c, ci) => (
-                // En mobile cada fila es una tarjeta: la primera columna es el título y los números van en dos columnas
-                <td
-                  key={c.key}
-                  data-label={ci === 0 ? '' : c.label}
-                  className={ci === 0 ? 'm-card-title' : (c.num ? 'm-card-half m-card-stacked' : '')}
-                  style={c.num ? tdNum : td}
-                >
-                  {c.render ? c.render(r) : (r[c.key] ?? '—')}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
 
 // ── Semáforo de rendimiento ─────────────────────────────────────────────
 // Umbrales en un solo lugar para ajustarlos fácil.
@@ -214,6 +145,7 @@ export default function ProductivityView() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [mode, setMode] = useState('resumen'); // 'resumen' | 'comparador'
 
   useEffect(() => {
     crmApi.get('/users/admins')
@@ -275,6 +207,23 @@ export default function ProductivityView() {
         </p>
       </div>
 
+      {/* Pestañas: resumen del rango o comparador de períodos */}
+      <div className="no-print" role="tablist" style={{ display: 'flex', gap: '6px', marginBottom: '16px' }}>
+        {[['resumen', 'Resumen'], ['comparador', 'Comparador de períodos']].map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={mode === id}
+            onClick={() => setMode(id)}
+            style={{ ...input, cursor: 'pointer', fontWeight: 900, background: mode === id ? '#111' : '#fff', color: mode === id ? '#FFD700' : '#111' }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {mode === 'comparador' ? <ProductivityCompare people={people} /> : (<>
       {/* Filtros en una sola fila */}
       <form className="pv-filters" onSubmit={apply} style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'flex-end', marginBottom: '20px' }}>
         <label style={{ fontSize: '12px', fontWeight: 700 }}>
@@ -429,6 +378,7 @@ export default function ProductivityView() {
           </div>
         </div>
       )}
+      </>)}
     </div>
   );
 }

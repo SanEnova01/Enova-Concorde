@@ -214,5 +214,40 @@ test('integración con Postgres', { skip: !enabled && 'sin DB_HOST/RUN_DB_TESTS 
     assert.strictEqual(new Date(otraVez.in_progress_at).getTime(), new Date(enCurso.in_progress_at).getTime());
   });
 
+  await t.test('comparador: mes contra mes, año con serie mensual y semestre', async () => {
+    const Compare = require('../src/repositories/ProductivityCompareRepository');
+    // "Cmp": septiembre 2 resueltos (2 h y 4 h hábiles), octubre 4 resueltos (1 h cada uno)
+    const tk = (dia, horaCierreUtc) => ({
+      name: `cmp-${dia}`, store_id: 'cmp-store', assigned_to: 'Cmp', status: 'CLOSED',
+      created_at: `${dia}T14:00:00Z`, in_progress_at: `${dia}T14:00:00Z`, closed_at: `${dia}T${horaCierreUtc}:00:00Z`
+    });
+    await db('tickets').insert([
+      tk('2026-09-08', '16'), tk('2026-09-09', '18'),
+      tk('2026-10-13', '15'), tk('2026-10-14', '15'), tk('2026-10-15', '15'), tk('2026-10-16', '15')
+    ]);
+
+    const mes = await Compare.compare({ type: 'month', a: '2026-10', b: '2026-09', assignee: 'Cmp' });
+    const m = Object.fromEntries(mes.metricas.map((x) => [x.key, x]));
+    assert.deepStrictEqual([m.resueltos.a, m.resueltos.b, m.resueltos.porcentaje, m.resueltos.tendencia], [4, 2, 100, 'mejora']);
+    assert.deepStrictEqual([m.horas_promedio.a, m.horas_promedio.b, m.horas_promedio.tendencia], [1, 3, 'mejora']);
+    assert.deepStrictEqual([m.creados.a, m.creados.b], [4, 2]);
+    assert.deepStrictEqual(mes.por_tienda.find((x) => x.store_id === 'cmp-store').creados, { a: 4, b: 2, diferencia: 2, porcentaje: 100 });
+    assert.strictEqual(mes.serie.a.length, 31);
+    assert.strictEqual(mes.serie.b.length, 30);
+    assert.strictEqual(mes.serie.a.find((d) => d.dia === '2026-10-13').cerrados, 1);
+
+    const anio = await Compare.compare({ type: 'year', a: '2026', b: '2025', a_la_fecha: '0', assignee: 'Cmp' });
+    assert.strictEqual(anio.serie.unidad, 'mes');
+    assert.strictEqual(anio.serie.b.length, 12);
+    assert.strictEqual(anio.serie.a.find((x) => x.mes === '2026-09').cerrados, 2);
+    assert.strictEqual(anio.serie.a.find((x) => x.mes === '2026-10').cerrados, 4);
+    assert.ok(anio.serie.b.every((x) => x.cerrados === 0));
+
+    const sem = await Compare.compare({ type: 'semester', a: '2026-S2', b: '2026-S1', a_la_fecha: '0', assignee: 'Cmp' });
+    const s = Object.fromEntries(sem.metricas.map((x) => [x.key, x]));
+    assert.deepStrictEqual([s.resueltos.a, s.resueltos.b, s.resueltos.porcentaje], [6, 0, null]);
+    assert.strictEqual(s.horas_promedio.a, 1.7); // (2 + 4 + 1 + 1 + 1 + 1) / 6
+  });
+
   await db.destroy();
 });
