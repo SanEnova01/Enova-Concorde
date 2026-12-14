@@ -79,3 +79,12 @@ test('edición: pide fecha al pasar a WARRANTY sin bloquear cambios parciales ni
     assert.strictEqual((await call('PATCH', '/stores/nada', { plan_type: 'GO' })).status, 404);
   });
 });
+
+test('módulos por cliente: se guardan, sobreviven a otras ediciones y se valida el formato', async () => {
+  await withApi([{ id: 'go', name: 'Go', plan_type: 'GO' }], async ({ db, call }) => {
+    assert.strictEqual((await call('PATCH', '/stores/go', { modules_config: { tickets: false } })).status, 200);
+    assert.strictEqual((await call('PATCH', '/stores/go', { notes: 'hola' })).status, 200);
+    assert.deepStrictEqual(JSON.parse(db.tables.stores[0].modules_config), { tickets: false });
+    assert.strictEqual((await call('PATCH', '/stores/go', { modules_config: 'x' })).status, 400);
+  });
+});

@@ -87,6 +87,11 @@ const updateStoreHandler = async (req, res) => {
       return res.status(400).json({ success: false, error: 'El ID de la tienda es requerido.' });
     }
 
+    const modules = storeData.modules_config;
+    if (modules !== undefined && modules !== null && (typeof modules !== 'object' || Array.isArray(modules))) {
+      return res.status(400).json({ success: false, error: 'La configuración de módulos no es válida.' });
+    }
+
     // Solo si cambia el plan o la fecha: las ediciones parciales (notas, responsable) siguen igual
     if (storeData.plan_type !== undefined || storeData.warranty_end_date !== undefined) {
       const current = await StoreRepository.getById(id);

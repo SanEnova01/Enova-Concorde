@@ -15,7 +15,7 @@ test('integración con Postgres', { skip: !enabled && 'sin DB_HOST/RUN_DB_TESTS 
 
   // Esquema mínimo con las columnas que usa el código
   await db.raw('DROP TABLE IF EXISTS tickets, stores, daily_metrics CASCADE');
-  await db.raw(`CREATE TABLE stores (id text PRIMARY KEY, emails text, web text, ticket_count int DEFAULT 0, name text, plan_type text)`);
+  await db.raw(`CREATE TABLE stores (id text PRIMARY KEY, emails text, web text, ticket_count int DEFAULT 0, name text, plan_type text, notes text, modules_config jsonb)`);
   await db.raw(`CREATE TABLE tickets (
     id serial PRIMARY KEY, serial_number text, name text, description text, store_id text,
     priority text, task_type text, status text, assigned_to text, is_b2c boolean DEFAULT false,
@@ -265,6 +265,14 @@ test('integración con Postgres', { skip: !enabled && 'sin DB_HOST/RUN_DB_TESTS 
     assert.strictEqual((await StoreRepository.getById('w-ayer')).plan_type, 'OUT_OF_WARRANTY');
     assert.strictEqual((await StoreRepository.getById('w-sin')).plan_type, 'WARRANTY');
     assert.strictEqual((await StoreRepository.getById('w-go')).plan_type, 'GO');
+  });
+
+  await t.test('módulos por cliente: se guardan en stores.modules_config y no se pierden al editar otra cosa', async () => {
+    const StoreRepository = require('../src/repositories/StoreRepository');
+    await db('stores').insert({ id: 'mod', name: 'Mod', plan_type: 'GO' });
+    await StoreRepository.update('mod', { modules_config: { tickets: false } });
+    await StoreRepository.update('mod', { notes: 'hola' });
+    assert.deepStrictEqual((await StoreRepository.getById('mod')).modules_config, { tickets: false });
   });
 
   await db.destroy();

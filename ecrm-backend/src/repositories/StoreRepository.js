@@ -92,6 +92,11 @@ class StoreRepository {
         updatePayload.warranty_end_date = storeData.warranty_end_date || null;
       }
 
+      // Módulos visibles por cliente (columna jsonb). Solo se toca si viene en la petición.
+      if (typeof storeData.modules_config !== 'undefined') {
+        updatePayload.modules_config = storeData.modules_config === null ? null : JSON.stringify(storeData.modules_config);
+      }
+
       const [updatedStore] = await db('stores')
         .where({ id: id })
         .update(updatePayload)
