@@ -10,12 +10,22 @@ import TicketsKanbanView from './TotalTickets/TicketsKanbanView';
 import TicketsCalendarView from './TotalTickets/TicketsCalendarView';
 import CreateTicketModal from './TotalTickets/CreateTicketModal';
 import DayTicketsModal from './TotalTickets/DayTicketsModal';
+import useTicketFilters from './TotalTickets/useTicketFilters';
 
 const LIST_ITEMS_PER_PAGE = 20;
 const SEARCH_DEBOUNCE_MS = 300;
 
 // Lo que devuelve la API puede venir como arreglo plano o dentro de { data }
 const unwrapList = (res) => (Array.isArray(res.data) ? res.data : (res.data?.data || []));
+
+const readCurrentUser = () => {
+  try {
+    const payload = JSON.parse(window.atob(localStorage.getItem('crm_token').split('.')[1]));
+    return payload.name || payload.email || '';
+  } catch {
+    return '';
+  }
+};
 
 function TotalTickets() {
   const navigate = useNavigate();
@@ -26,7 +36,6 @@ function TotalTickets() {
   const [tickets, setTickets] = useState([]);
   const [stores, setStores] = useState([]);
   const [adminUsers, setAdminUsers] = useState([]); // Usuarios reales de la BD
-  const [viewMode, setViewMode] = useState('LIST');
   const [selectedDayTickets, setSelectedDayTickets] = useState(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [initDone, setInitDone] = useState(false);
@@ -40,21 +49,24 @@ function TotalTickets() {
 
   // ESTADOS DE SELECCIÓN Y BÚSQUEDA
   const [selectedIds, setSelectedIds] = useState([]);
-  const [searchTerm, setSearchTerm] = useState('');           // Lo que escribe el usuario
-  const [debouncedSearch, setDebouncedSearch] = useState(''); // Lo que se envía al servidor
 
   // Filtro de asignación y ordenamiento
-  const [currentUser, setCurrentUser] = useState('');
-  const [assigneeFilter, setAssigneeFilter] = useState(''); // '' = Todos, 'ME' = Mis Tickets, 'UNASSIGNED' = Sin Asignar
-  const [apoloOnly, setApoloOnly] = useState(false); // Solo tickets marcados para Apolo Sync
-  const [sortConfig, setSortConfig] = useState({ key: 'created_at', direction: 'desc' });
+  const [currentUser] = useState(readCurrentUser);
 
-  // TAB DE ESTADO: ACTIVOS (Sin CLOSED) VS CERRADOS (CLOSED)
-  const [statusTab, setStatusTab] = useState('ACTIVE');  // 'ACTIVE' | 'CLOSED'
-  const [ticketView, setTicketView] = useState('B2B');   // 'B2B' | 'B2C'
+  // FILTROS, ORDEN Y PÁGINA: viven en la dirección de la página (useTicketFilters)
+  const { filters, page: listPage, updateFilters } = useTicketFilters();
+  const viewMode = filters.vista;
+  const ticketView = filters.canal;       // 'B2B' | 'B2C'
+  const statusTab = filters.tab;          // 'ACTIVE' | 'CLOSED'
+  const assigneeFilter = filters.responsable; // '' = Todos, 'ME' = Mis Tickets, 'UNASSIGNED' = Sin Asignar
+  const apoloOnly = filters.apolo === '1';
+  const statusFilter = statusTab === 'CLOSED' ? '' : filters.estado;
+  const debouncedSearch = filters.q;      // Lo que se envía al servidor
+  const sortConfig = { key: filters.orden, direction: filters.dir };
+  const setListPage = (value) => updateFilters({ pagina: typeof value === 'function' ? value(listPage) : value });
 
-  // PAGINACIÓN EN LISTA
-  const [listPage, setListPage] = useState(1);
+  const [searchTerm, setSearchTerm] = useState(filters.q); // Lo que escribe el usuario
+  const sentSearch = useRef(filters.q);
 
   // PAGINACIÓN KANBAN (6 por columna)
   const [kanbanPages, setKanbanPages] = useState({
@@ -83,22 +95,24 @@ function TotalTickets() {
     fields: 'list', // descripción recortada a 300 caracteres (conserva [GMAIL_ID: ...])
     page: listPage,
     limit: LIST_ITEMS_PER_PAGE,
-    status: statusTab,
+    status: statusFilter || statusTab,
     is_b2c: ticketView === 'B2C',
     sort: sortConfig.key,
     order: sortConfig.direction,
     ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
     ...(assignedParam ? { assigned_to: assignedParam } : {}),
-    ...(apoloOnly ? { is_apolo_sync: true } : {})
+    ...(apoloOnly ? { is_apolo_sync: true } : {}),
+    ...(filters.tienda ? { store_id: filters.tienda } : {}),
+    ...(filters.prioridad ? { priority: filters.prioridad } : {})
   };
   const queryKey = isList ? JSON.stringify(listParams) : 'ALL';
 
   // Descarta respuestas viejas si el usuario cambió de filtro mientras llegaban
   const requestSeq = useRef(0);
-  const latestQuery = useRef({ isList, listParams });
+  const latestQuery = useRef({ isList, listParams, setListPage });
   // Se actualiza en un efecto declarado antes del que pide los tickets, así siempre lee la consulta vigente
   useEffect(() => {
-    latestQuery.current = { isList, listParams };
+    latestQuery.current = { isList, listParams, setListPage };
   });
 
   const fetchTickets = useCallback(async () => {
@@ -120,7 +134,7 @@ function TotalTickets() {
           setPageInfo({ total: pagination.total, totalPages: pagination.totalPages });
           // Si se borró la última página, vuelve a la última que exista
           if (rows.length === 0 && pagination.page > 1 && pagination.totalPages < pagination.page) {
-            setListPage(pagination.totalPages);
+            latestQuery.current.setListPage(pagination.totalPages);
           }
         } else {
           setPageInfo({ total: rows.length, totalPages: 1 });
@@ -158,12 +172,6 @@ function TotalTickets() {
 
   // Carga inicial: tiendas, responsables y totales (los tickets los pide el efecto de abajo)
   useEffect(() => {
-    const token = localStorage.getItem('crm_token');
-    if (token) {
-      const payload = JSON.parse(window.atob(token.split('.')[1]));
-      setCurrentUser(payload.name || payload.email);
-    }
-
     const loadStatic = async () => {
       try {
         const [storesRes, usersRes] = await Promise.all([
@@ -200,28 +208,35 @@ function TotalTickets() {
 
   // El buscador espera a que el usuario deje de escribir antes de consultar
   useEffect(() => {
+    if (searchTerm === sentSearch.current) return undefined;
     const timer = setTimeout(() => {
-      setDebouncedSearch(searchTerm);
-      setListPage(1);
+      sentSearch.current = searchTerm;
+      updateFilters({ q: searchTerm });
     }, SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchTerm]);
+
+  // Si la búsqueda cambió desde fuera (ej. clic en "Tickets Totales" del menú), se refleja en el campo
+  useEffect(() => {
+    if (filters.q !== sentSearch.current) {
+      sentSearch.current = filters.q;
+      setSearchTerm(filters.q);
+    }
+  }, [filters.q]);
 
   // Limpiar seleccionados al cambiar filtros, página o vista
   useEffect(() => {
     setSelectedIds([]);
-  }, [ticketView, statusTab, debouncedSearch, assigneeFilter, apoloOnly, listPage, viewMode]);
-
-  // Cambiar un filtro del servidor siempre vuelve a la página 1
-  const withFirstPage = (setter) => (value) => {
-    setter(value);
-    setListPage(1);
-  };
+  }, [queryKey]);
 
   // 2. FILTRADO LOCAL (solo Kanban y Calendario; la Lista ya llega filtrada y ordenada del servidor)
   const searchedTickets = isList ? tickets : tickets
     .filter(t => (ticketView === 'B2B' ? !t.is_b2c : t.is_b2c))
     .filter(t => !apoloOnly || t.is_apolo_sync)
+    .filter(t => !filters.tienda || String(t.store_id) === filters.tienda)
+    .filter(t => !filters.prioridad || t.priority === filters.prioridad)
+    .filter(t => !statusFilter || t.status === statusFilter)
     .filter(t => (statusTab === 'CLOSED' ? t.status === 'CLOSED' : t.status !== 'CLOSED'))
     .filter(t => {
       if (assigneeFilter === '') return true;
@@ -252,8 +267,7 @@ function TotalTickets() {
   const handleSort = (key) => {
     let direction = 'asc';
     if (sortConfig.key === key && sortConfig.direction === 'asc') direction = 'desc';
-    setSortConfig({ key, direction });
-    setListPage(1);
+    updateFilters({ orden: key, dir: direction });
   };
 
   // EDICIÓN INDIVIDUAL EN LÍNEA
@@ -295,7 +309,7 @@ function TotalTickets() {
 
   // ACTUALIZACIÓN MASIVA (ESTADO, PRIORIDAD, TIPO TAREA, STORE ID)
   const handleBulkUpdate = async (field, value) => {
-    if (!value || selectedIds.length === 0) return;
+    if (value === '' || value === undefined || selectedIds.length === 0) return;
     try {
       await Promise.all(
         selectedIds.map(id => {
@@ -314,6 +328,29 @@ function TotalTickets() {
       alert('Ocurrió un error al guardar los cambios masivos.');
       refreshData();
     }
+  };
+
+  // ASIGNACIÓN MASIVA: agregar a alguien, dejarlo como único responsable o quitar a todos
+  const handleBulkAssign = async (mode, name) => {
+    const changes = tickets
+      .filter(t => selectedIds.includes(t.id))
+      .map(t => {
+        const current = String(t.assigned_to || '').split(',').map(n => n.trim()).filter(Boolean);
+        const next = mode === 'clear' ? [] : mode === 'only' ? [name] : [...new Set([...current, name])];
+        return { id: t.id, before: current.join(', '), after: next.join(', ') };
+      })
+      .filter(c => c.before !== c.after);
+    if (changes.length === 0) {
+      alert('Los tickets seleccionados ya estaban así.');
+      return;
+    }
+    const results = await Promise.allSettled(changes.map(c => crmApi.put(`/tickets/${c.id}`, { assigned_to: c.after })));
+    const failed = results.filter(r => r.status === 'rejected').length;
+    setSelectedIds([]);
+    alert(failed
+      ? `Se actualizaron ${changes.length - failed} ticket(s); ${failed} no se pudieron guardar.`
+      : `Responsable actualizado en ${changes.length} ticket(s).`);
+    refreshData();
   };
 
   // ELIMINACIÓN MASIVA DE TICKETS
@@ -394,19 +431,17 @@ function TotalTickets() {
     <div>
       {/* CABECERA Y CONTROLES */}
       <TicketsToolbar
-        ticketView={ticketView}
-        setTicketView={withFirstPage(setTicketView)}
-        viewMode={viewMode}
-        setViewMode={setViewMode}
+        filters={filters}
+        updateFilters={updateFilters}
         searchTerm={searchTerm}
         setSearchTerm={setSearchTerm}
-        assigneeFilter={assigneeFilter}
-        setAssigneeFilter={withFirstPage(setAssigneeFilter)}
-        apoloOnly={apoloOnly}
-        setApoloOnly={withFirstPage(setApoloOnly)}
+        onClear={() => {
+          sentSearch.current = '';
+          setSearchTerm('');
+          updateFilters({ responsable: '', tienda: '', prioridad: '', estado: '', apolo: '', q: '' });
+        }}
         adminUsers={adminUsers}
-        statusTab={statusTab}
-        setStatusTab={withFirstPage(setStatusTab)}
+        stores={stores}
         counts={counts[ticketView]}
         onNewTicket={() => setShowCreateModal(true)}
       />
@@ -417,7 +452,9 @@ function TotalTickets() {
           selectedIds={selectedIds}
           setSelectedIds={setSelectedIds}
           stores={stores}
+          adminUsers={adminUsers}
           handleBulkUpdate={handleBulkUpdate}
+          handleBulkAssign={handleBulkAssign}
           handleBulkDelete={handleBulkDelete}
         />
       )}
@@ -438,6 +475,7 @@ function TotalTickets() {
           handleSelectAll={handleSelectAll}
           handleSelectOne={handleSelectOne}
           stores={stores}
+          adminUsers={adminUsers}
           handleSingleFieldChange={handleSingleFieldChange}
           navigate={navigate}
         />
@@ -453,7 +491,6 @@ function TotalTickets() {
           handleDrop={handleDrop}
           handleDragStart={handleDragStart}
           handleSingleFieldChange={handleSingleFieldChange}
-          navigate={navigate}
         />
       )}
 
@@ -464,7 +501,6 @@ function TotalTickets() {
           calendarDate={calendarDate}
           setCalendarDate={setCalendarDate}
           onSelectDay={setSelectedDayTickets}
-          navigate={navigate}
         />
       )}
 
@@ -485,7 +521,6 @@ function TotalTickets() {
         <DayTicketsModal
           selectedDayTickets={selectedDayTickets}
           onClose={() => setSelectedDayTickets(null)}
-          navigate={navigate}
         />
       )}
     </div>

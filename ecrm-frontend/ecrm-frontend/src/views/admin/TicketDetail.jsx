@@ -240,7 +240,8 @@ function TicketDetail() {
         setTicket(prev => ({ 
           ...prev, 
           status: newStatus,
-          closed_at: response.data?.data ? response.data.data.closed_at : prev.closed_at
+          closed_at: response.data?.data ? response.data.data.closed_at : prev.closed_at,
+          in_progress_at: response.data?.data ? response.data.data.in_progress_at : prev.in_progress_at
         }));
         showToast('Estado actualizado');
       }
@@ -490,7 +491,8 @@ function TicketDetail() {
             </>
           )}
 
-          <button onClick={() => navigate(-1)} className="crm-btn-border">Volver</button>
+          {/* Abierto en una pestaña nueva no hay página anterior: se va a la lista */}
+          <button onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate(userRole === 'client' ? '/client/tickets' : '/admin/tickets'))} className="crm-btn-border">Volver</button>
         </div>
       </div>
 
@@ -652,6 +654,7 @@ function TicketDetail() {
         <div className="crm-card-paper">
           <h3 className="crm-section-title" style={{ marginTop: 0 }}>Auditoría de Tiempos</h3>
           <p className="crm-text-muted"><strong>Fecha y Hora de Apertura:</strong> {new Date(ticket.created_at).toLocaleString()}</p>
+          <p className="crm-text-muted"><strong>Pasó a En progreso:</strong> {ticket.in_progress_at ? new Date(ticket.in_progress_at).toLocaleString() : 'Sin registro'}</p>
           <p className="crm-text-muted"><strong>Fecha y Hora de Cierre:</strong> {ticket.closed_at ? new Date(ticket.closed_at).toLocaleString() : 'Abierto / En resolución'}</p>
           <p className="crm-text-muted"><strong>Estado Actual:</strong> <span className="crm-badge">{ticket.status}</span></p>
         </div>

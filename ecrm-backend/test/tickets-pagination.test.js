@@ -173,3 +173,12 @@ test('cliente sin paginar: sigue viendo solo sus tickets', async () => {
   assert.strictEqual(body.data.length, 5);
   assert.strictEqual(body.pagination, undefined);
 });
+
+test('filtro por prioridad: se combina con la tienda y un valor desconocido se ignora', async () => {
+  db.tables.tickets.find((t) => t.id === 31).priority = 'HIGH';
+  db.tables.tickets.find((t) => t.id === 1).priority = 'HIGH';
+  const alta = await get('?page=1&priority=high&store_id=s2');
+  assert.deepStrictEqual(alta.body.data.map((t) => t.id), [31]);
+  const rara = await get('?page=1&priority=xyz&store_id=s2');
+  assert.strictEqual(rara.body.pagination.total, 5);
+});

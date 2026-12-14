@@ -4,6 +4,7 @@ const ticketTimeline = require('../db/ensureTicketTimeline');
 
 // Listado paginado de tickets
 const TICKET_STATUSES = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'];
+const TICKET_PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 const SORTABLE_COLUMNS = ['serial_number', 'name', 'store_id', 'status', 'priority', 'task_type', 'assigned_to', 'is_apolo_sync', 'created_at', 'id'];
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
@@ -220,6 +221,10 @@ ${baseDescription}`.trim(),
       } else if (TICKET_STATUSES.includes(status)) {
         query = query.where({ status });
       }
+    }
+    if (filters.priority) {
+      const priority = String(filters.priority).toUpperCase();
+      if (TICKET_PRIORITIES.includes(priority)) query = query.where({ priority });
     }
     if (filters.is_b2c !== undefined) {
       query = filters.is_b2c

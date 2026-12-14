@@ -428,6 +428,8 @@
     width: 100% !important; min-width: 0 !important; height: 46px !important; min-height: 46px;
     border-radius: 12px !important; box-sizing: border-box;
   }
+  .tt-extra { display: grid !important; grid-template-columns: 1fr 1fr; }
+  .tt-extra > * { width: 100%; max-width: none !important; height: 44px !important; border-radius: 12px !important; }
   .tt-status > button { gap: 6px !important; padding: 6px !important; }
   .tt-count { display: inline-block; min-width: 28px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.9); color: #111; font-weight: 900; font-size: 12px; }
 

@@ -1,12 +1,30 @@
 import React from 'react';
 import SmallAnalogOdometer from './SmallAnalogOdometer';
 import handleCopyEmailTemplate from './copyEmailTemplate';
+import { statuses, priorities } from './ticketConstants';
+
+const filterStyle = (active) => ({
+  padding: '0 10px', height: '34px', maxWidth: '220px', fontSize: '12px', fontWeight: 'bold', cursor: 'pointer',
+  border: '1px solid #111', borderRadius: '6px', whiteSpace: 'nowrap',
+  backgroundColor: active ? '#111' : '#fff', color: active ? '#FFD700' : '#111'
+});
 
 // CABECERA Y CONTROLES (pestañas B2B/B2C, vista, búsqueda, responsable, activos/cerrados)
 const TicketsToolbar = ({
-  ticketView, setTicketView, viewMode, setViewMode, searchTerm, setSearchTerm,
-  assigneeFilter, setAssigneeFilter, apoloOnly, setApoloOnly, adminUsers, statusTab, setStatusTab, counts, onNewTicket
-}) => (
+  filters, updateFilters, searchTerm, setSearchTerm, onClear, adminUsers, stores, counts, onNewTicket
+}) => {
+  const ticketView = filters.canal;
+  const viewMode = filters.vista;
+  const statusTab = filters.tab;
+  const assigneeFilter = filters.responsable;
+  const apoloOnly = filters.apolo === '1';
+  const setTicketView = (canal) => updateFilters({ canal });
+  const setViewMode = (vista) => updateFilters({ vista });
+  const setStatusTab = (tab) => updateFilters({ tab, estado: '' });
+  const setAssigneeFilter = (responsable) => updateFilters({ responsable });
+  const hasFilters = [filters.responsable, filters.tienda, filters.prioridad, filters.estado, filters.apolo, searchTerm].some(Boolean);
+
+  return (
   <div className="crm-actions-bar tt-toolbar" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '16px' }}>
     <div className="tt-head" style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
       <h1 className="crm-main-title" style={{ margin: 0, border: 'none' }}>Gestión de Tickets</h1>
@@ -91,15 +109,6 @@ const TicketsToolbar = ({
             ))}
           </optgroup>
         </select>
-        <button
-          type="button"
-          aria-pressed={apoloOnly}
-          onClick={() => setApoloOnly(!apoloOnly)}
-          title="Ver solo los tickets que requieren acción en Apolo Sync"
-          style={{ padding: '0 14px', height: '38px', backgroundColor: apoloOnly ? '#0ea5e9' : '#fff', color: apoloOnly ? '#fff' : '#111', border: '2px solid #111', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer', whiteSpace: 'nowrap' }}
-        >
-          {apoloOnly ? '✓ ' : ''}Solo Apolo
-        </button>
       </div>
 
       {/* SELECCIÓN ACTIVOS / CERRADOS */}
@@ -146,7 +155,34 @@ const TicketsToolbar = ({
         </button>
       </div>
     </div>
+
+    {/* FILTROS ADICIONALES */}
+    <div className="tt-extra" style={{ display: 'flex', gap: '8px', width: '100%', flexWrap: 'wrap', alignItems: 'center' }}>
+      <select aria-label="Filtrar por tienda" value={filters.tienda} onChange={(e) => updateFilters({ tienda: e.target.value })} style={filterStyle(filters.tienda)}>
+        <option value="">Todas las tiendas</option>
+        {stores.map(s => <option key={s.id} value={s.id}>{s.name || s.id}</option>)}
+      </select>
+      <select aria-label="Filtrar por prioridad" value={filters.prioridad} onChange={(e) => updateFilters({ prioridad: e.target.value })} style={filterStyle(filters.prioridad)}>
+        <option value="">Toda prioridad</option>
+        {priorities.map(p => <option key={p} value={p}>{p}</option>)}
+      </select>
+      {statusTab !== 'CLOSED' && (
+        <select aria-label="Filtrar por estado" value={filters.estado} onChange={(e) => updateFilters({ estado: e.target.value })} style={filterStyle(filters.estado)}>
+          <option value="">Todo estado</option>
+          {statuses.filter(s => s !== 'CLOSED').map(s => <option key={s} value={s}>{s}</option>)}
+        </select>
+      )}
+      <button type="button" aria-pressed={apoloOnly} onClick={() => updateFilters({ apolo: apoloOnly ? '' : '1' })} title="Ver solo los tickets que requieren acción en Apolo Sync" style={filterStyle(apoloOnly)}>
+        {apoloOnly ? '✓ ' : ''}Solo Apolo
+      </button>
+      {hasFilters && (
+        <button type="button" onClick={onClear} style={{ ...filterStyle(false), border: 'none', background: 'none', color: '#dc2626', textDecoration: 'underline' }}>
+          Limpiar filtros
+        </button>
+      )}
+    </div>
   </div>
-);
+  );
+};
 
 export default TicketsToolbar;

@@ -48,6 +48,7 @@ router.get('/', async (req, res) => {
 
     // Filtros opcionales del listado (sin ellos se devuelve todo, como antes)
     if (req.query.status) filters.status = String(req.query.status);
+    if (req.query.priority) filters.priority = String(req.query.priority);
     if (req.query.search) filters.search = String(req.query.search);
     if (req.query.assigned_to) filters.assigned_to = String(req.query.assigned_to);
     if (req.query.is_b2c === 'true' || req.query.is_b2c === 'false') filters.is_b2c = req.query.is_b2c === 'true';

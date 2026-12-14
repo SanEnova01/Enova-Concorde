@@ -1,12 +1,13 @@
 import React from 'react';
 import { statuses, priorities, taskTypes } from './ticketConstants';
+import AssigneePicker from './AssigneePicker';
 import { getGmailUrl } from '../../../utils/ticketGmail';
 
 // VISTA 1: LISTA (paginada desde el servidor)
 const TicketsListView = ({
   tickets, total, listPage, setListPage, listItemsPerPage, totalListPages, listLoading,
   sortConfig, handleSort, selectedIds, handleSelectAll, handleSelectOne,
-  stores, handleSingleFieldChange, navigate
+  stores, adminUsers, handleSingleFieldChange, navigate
 }) => (
   <div className="tt-list-wrap" style={{ marginTop: '16px', opacity: listLoading ? 0.6 : 1, transition: 'opacity 0.15s', backgroundColor: '#fff', border: '2px solid #111', borderRadius: '8px', boxShadow: '4px 4px 0px #111', overflow: 'hidden' }}>
     <div style={{ overflowX: 'auto' }}>
@@ -212,19 +213,14 @@ const TicketsListView = ({
                     </select>
                   </td>
 
-                  {/* 🌟 CELDAS ESTÁTICAS DE SÓLO LECTURA */}
+                  {/* RESPONSABLES: se editan desde aquí */}
                   <td data-label="Responsable" className="m-card-half m-card-stacked" style={{ padding: '12px 16px', fontSize: '12px', color: '#4b5563', fontWeight: '600' }}>
-                    {t.assigned_to ? (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        {t.assigned_to.split(',').filter(Boolean).map((name, idx) => (
-                          <span key={idx} style={{ whiteSpace: 'nowrap' }}>
-                            - {name.trim()}
-                          </span>
-                        ))}
-                      </div>
-                    ) : (
-                      <span style={{ color: '#9ca3af', fontStyle: 'italic' }}>Sin asignar</span>
-                    )}
+                    <AssigneePicker
+                      value={t.assigned_to}
+                      adminUsers={adminUsers}
+                      label={t.serial_number || t.id}
+                      onSave={(names) => handleSingleFieldChange(t.id, 'assigned_to', names)}
+                    />
                   </td>
 
                   <td data-label="Fecha" className="m-card-half tt-nowrap" style={{ padding: '12px 16px', fontSize: '12px', color: '#6b7280' }}>

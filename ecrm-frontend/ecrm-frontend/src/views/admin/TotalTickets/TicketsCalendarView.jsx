@@ -1,11 +1,12 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { monthsNames } from './ticketConstants';
 
 // Día de creación en hora de Lima (created_at llega en UTC: después de las 7 p. m. ya es "mañana")
 const limaDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' });
 
 // VISTA 3: CALENDARIO
-const TicketsCalendarView = ({ tickets, calendarDate, setCalendarDate, onSelectDay, navigate }) => {
+const TicketsCalendarView = ({ tickets, calendarDate, setCalendarDate, onSelectDay }) => {
   const currentYear = calendarDate.getFullYear();
   const currentMonth = calendarDate.getMonth();
 
@@ -33,13 +34,15 @@ const TicketsCalendarView = ({ tickets, calendarDate, setCalendarDate, onSelectD
           <span style={{ fontSize: '12px', fontWeight: 'bold' }}>{day}</span>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', overflowY: 'auto', maxHeight: '60px' }}>
             {matching.map(t => (
-              <div 
-                key={t.id} 
-                onClick={(e) => { e.stopPropagation(); navigate(`/admin/tickets/${t.id}`); }}
-                style={{ backgroundColor: '#111111', color: '#ffffff', fontSize: '10px', padding: '2px 4px', borderRadius: '2px', cursor: 'pointer', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+              <Link
+                key={t.id}
+                to={`/admin/tickets/${t.id}`}
+                title={t.name}
+                onClick={(e) => e.stopPropagation()}
+                style={{ display: 'block', flexShrink: 0, textDecoration: 'none', backgroundColor: '#111111', color: '#ffffff', fontSize: '10px', padding: '2px 4px', borderRadius: '2px', cursor: 'pointer', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
               >
                 {t.serial_number || t.id}
-              </div>
+              </Link>
             ))}
           </div>
         </div>
