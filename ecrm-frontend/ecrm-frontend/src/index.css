@@ -203,6 +203,14 @@ body {
     background-color: var(--kindle-paper-bg);
 }
 
+/* El enlace del nombre cubre toda la fila (la fila necesita position: relative) */
+.crm-row-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+}
+
 .crm-card-header-line {
     display: flex;
     justify-content: space-between;

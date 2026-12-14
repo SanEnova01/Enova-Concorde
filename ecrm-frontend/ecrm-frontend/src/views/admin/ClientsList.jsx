@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import crmApi from '../../api/crmApi';
 import { todayLima } from '../../utils/warranty';
 
@@ -24,7 +24,6 @@ function ClientsList() {
 
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = viewMode === 'table' ? 15 : 9;
-  const navigate = useNavigate();
 
   const [currentUser, setCurrentUser] = useState('');
   const [showMyStoresOnly, setShowMyStoresOnly] = useState(false);
@@ -345,10 +344,12 @@ function ClientsList() {
       {viewMode === 'grid' ? (
         <div className="crm-grid-three-columns">
           {currentItems.map(client => (
-            <div 
-              key={client.id} 
+            // Enlace real: permite clic derecho, Ctrl+clic y botón central para abrir en otra pestaña
+            <Link
+              key={client.id}
+              to={`/admin/clientes/${client.id}`}
               className="crm-card-paper-clickable"
-              onClick={() => navigate(`/admin/clientes/${client.id}`)}
+              style={{ display: 'block', textDecoration: 'none' }}
             >
               <div className="crm-card-header-line" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <div style={{ width: '40px', height: '40px', backgroundColor: '#f2f1ec', display: 'flex', justifyContent: 'center', alignItems: 'center', border: '1px solid #111111', overflow: 'hidden', flexShrink: 0 }}>
@@ -388,7 +389,7 @@ function ClientsList() {
                 <p className="crm-text-muted" style={{ margin: '6px 0' }}><strong>Web:</strong> {client.web || 'No indicada'}</p>
                 <p className="crm-text-muted" style={{ margin: '6px 0' }}><strong>Tickets:</strong> {client.ticket_count}</p>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       ) : (
@@ -409,8 +410,7 @@ function ClientsList() {
               {currentItems.map(client => (
                 <tr 
                   key={client.id}
-                  onClick={() => navigate(`/admin/clientes/${client.id}`)}
-                  style={{ borderBottom: '1px solid #e5e7eb', cursor: 'pointer', transition: 'background-color 0.2s' }}
+                  style={{ position: 'relative', borderBottom: '1px solid #e5e7eb', cursor: 'pointer', transition: 'background-color 0.2s' }}
                   onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f3f4f6'}
                   onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                 >
@@ -426,7 +426,7 @@ function ClientsList() {
                     </div>
                   </td>
                   <td className="m-card-title" style={{ padding: '10px 14px', borderRight: '1px solid #e5e7eb' }}>
-                    <div style={{ fontWeight: 'bold', color: '#111', fontSize: '14px' }}>{client.name}</div>
+                    <Link to={`/admin/clientes/${client.id}`} className="crm-row-link" style={{ fontWeight: 'bold', color: '#111', fontSize: '14px', textDecoration: 'none' }}>{client.name}</Link>
                     <div style={{ color: '#6b7280', fontSize: '11px', marginTop: '2px' }}>ID: {client.id}</div>
                   </td>
                   <td data-label="Plan" className="m-card-half m-card-stacked" style={{ padding: '10px 14px', borderRight: '1px solid #e5e7eb' }}>
