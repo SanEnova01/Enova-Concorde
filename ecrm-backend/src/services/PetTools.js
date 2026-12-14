@@ -1,4 +1,5 @@
 const db = require('../config/db');
+const { toDateText } = require('./WarrantyService');
 // 'ai' es un módulo ESM: en Node 18 (Railway) no se puede usar require(); se carga con import() al construir las herramientas
 
 // ==========================================
@@ -15,7 +16,7 @@ const clean = (v) => String(v || '').replace(/[%_\\]/g, '').trim().slice(0, MAX_
 
 const pick = (row, fields) => Object.fromEntries(fields.filter((f) => row[f] !== undefined && row[f] !== null && row[f] !== '').map((f) => [f, row[f]]));
 
-const STORE_FIELDS = ['id', 'name', 'web', 'emails', 'phone', 'plan_type', 'tecnologia', 'assigned_to', 'ticket_count', 'has_cooppilot'];
+const STORE_FIELDS = ['id', 'name', 'web', 'emails', 'phone', 'plan_type', 'warranty_end_date', 'tecnologia', 'assigned_to', 'ticket_count', 'has_cooppilot'];
 const TICKET_FIELDS = ['serial_number', 'name', 'status', 'priority', 'task_type', 'store_id', 'assigned_to', 'is_b2c', 'created_at', 'closed_at'];
 
 async function findStores(texto, limit = 5) {
@@ -25,7 +26,7 @@ async function findStores(texto, limit = 5) {
     .where((b) => b.where('id', 'ilike', `%${q}%`).orWhere('name', 'ilike', `%${q}%`))
     .select('*')
     .limit(limit);
-  return rows.map((r) => pick(r, STORE_FIELDS));
+  return rows.map((r) => pick({ ...r, warranty_end_date: toDateText(r.warranty_end_date) }, STORE_FIELDS));
 }
 
 // Resuelve una tienda por id exacto o por nombre parecido (la primera coincidencia)

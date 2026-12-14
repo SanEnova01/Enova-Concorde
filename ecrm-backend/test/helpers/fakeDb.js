@@ -47,12 +47,14 @@ function createFakeDb(initial = {}, { onRaw } = {}) {
           cond(sub.api);
           conds.push({ bool, test: sub.evaluate });
         } else if (typeof cond === 'object') {
-          conds.push({ bool, test: (r) => Object.entries(cond).every(([k, v]) => String(r[k]) === String(v)) });
+          conds.push({ bool, test: (r) => Object.entries(cond).every(([k, v]) => String(r[k.split('.').pop()]) === String(v)) });
         } else if (val === undefined) {
           conds.push({ bool, test: (r) => String(r[cond]) === String(op) });
         } else if (String(op).toLowerCase() === 'ilike' || String(op).toLowerCase() === 'like') {
           const re = likeToRegex(val);
           conds.push({ bool, test: (r) => r[cond] != null && re.test(String(r[cond])) });
+        } else if (op === '<') {
+          conds.push({ bool, test: (r) => r[cond] != null && r[cond] < val });
         } else if (op === '>=') {
           conds.push({ bool, test: () => true }); // comparaciones de fecha: no se simulan
         }
@@ -137,7 +139,9 @@ function createFakeDb(initial = {}, { onRaw } = {}) {
       },
       update(data) {
         const list = rows();
-        list.forEach((r) => Object.assign(r, data));
+        // Como knex: los campos undefined no se actualizan
+        const defined = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined));
+        list.forEach((r) => Object.assign(r, defined));
         const p = Promise.resolve(list.length);
         p.returning = () => Promise.resolve(list);
         return p;

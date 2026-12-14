@@ -1,12 +1,17 @@
 const db = require('../config/db');
 const crypto = require('crypto');
+const { toDateText } = require('../services/WarrantyService');
+
+// La fecha de garantía sale siempre como texto YYYY-MM-DD (sin hora ni zona horaria)
+const withWarrantyText = (store) =>
+  (store && store.warranty_end_date ? { ...store, warranty_end_date: toDateText(store.warranty_end_date) } : store);
 
 class StoreRepository {
   static async create(storeData) {
     try {
       const storeId = storeData.id || crypto.randomUUID();
 
-      const [newStore] = await db('stores').insert({
+      const row = {
         id: storeId,
         name: storeData.name,
         web: storeData.web || null,
@@ -19,9 +24,12 @@ class StoreRepository {
         has_cooppilot: storeData.has_cooppilot || false,
         assigned_to: storeData.assigned_to || null, // 🌟 GUARDA EL RESPONSABLE
         ticket_count: 0 
-      }).returning('*');
+      };
+      if (storeData.warranty_end_date) row.warranty_end_date = storeData.warranty_end_date;
 
-      return newStore;
+      const [newStore] = await db('stores').insert(row).returning('*');
+
+      return withWarrantyText(newStore);
     } catch (error) {
       throw new Error('Error al registrar la tienda: ' + error.message);
     }
@@ -29,10 +37,11 @@ class StoreRepository {
 
   static async getAll() {
     try {
-      return await db('stores')
+      const stores = await db('stores')
         .select('stores.*')
         .select(db.raw('(SELECT COUNT(*)::int FROM tickets WHERE tickets.store_id = stores.id) as ticket_count'))
         .orderBy('stores.name', 'asc');
+      return stores.map(withWarrantyText);
     } catch (error) {
       throw new Error('Error al obtener las tiendas: ' + error.message);
     }
@@ -40,11 +49,12 @@ class StoreRepository {
 
   static async getById(id) {
     try {
-      return await db('stores')
+      const store = await db('stores')
         .select('stores.*')
         .select(db.raw('(SELECT COUNT(*)::int FROM tickets WHERE tickets.store_id = stores.id) as ticket_count'))
         .where({ 'stores.id': id })
         .first();
+      return withWarrantyText(store);
     } catch (error) {
       throw new Error('Error al obtener la tienda: ' + error.message);
     }
@@ -78,13 +88,16 @@ class StoreRepository {
       if (typeof storeData.assigned_to !== 'undefined') {
         updatePayload.assigned_to = storeData.assigned_to;
       }
+      if (typeof storeData.warranty_end_date !== 'undefined') {
+        updatePayload.warranty_end_date = storeData.warranty_end_date || null;
+      }
 
       const [updatedStore] = await db('stores')
         .where({ id: id })
         .update(updatePayload)
         .returning('*');
 
-      return updatedStore;
+      return withWarrantyText(updatedStore);
     } catch (error) {
       throw new Error('Error al actualizar el registro en la base de datos: ' + error.message);
     }

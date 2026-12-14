@@ -217,7 +217,7 @@ function ClientDetail() {
   const openEditModal = () => {
     setEditFormData({
       name: client.name || '', web: client.web || '', emails: client.emails || '', phone: client.phone || '',
-      plan_type: client.plan_type || 'GO', tecnologia: client.tecnologia || '', logo_url: client.logo_url || '',
+      plan_type: client.plan_type || 'GO', warranty_end_date: client.warranty_end_date || '', tecnologia: client.tecnologia || '', logo_url: client.logo_url || '',
       has_cooppilot: client.has_cooppilot || false, has_tracking: client.has_tracking !== false, has_returns: client.has_returns !== false
     });
     setShowEditModal(true);
@@ -253,7 +253,7 @@ function ClientDetail() {
         setShowEditModal(false);
         alert('Datos actualizados con éxito.');
       }
-    } catch (error) { alert('Error al guardar los cambios.'); }
+    } catch (error) { alert(error.response?.data?.error || 'Error al guardar los cambios.'); }
   };
 
   // ============================================================

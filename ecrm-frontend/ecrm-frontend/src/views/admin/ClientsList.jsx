@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import crmApi from '../../api/crmApi';
+import { todayLima } from '../../utils/warranty';
 
 function ClientsList() {
   const [clients, setClients] = useState([]);
@@ -18,7 +19,7 @@ function ClientsList() {
   // Formulario nueva tienda
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState({
-    id: '', name: '', web: '', emails: '', phone: '', plan_type: 'GO', tecnologia: '', notes: '', logo_url: '', assigned_to: '' 
+    id: '', name: '', web: '', emails: '', phone: '', plan_type: 'GO', warranty_end_date: '', tecnologia: '', notes: '', logo_url: '', assigned_to: '' 
   });
 
   const [currentPage, setCurrentPage] = useState(1);
@@ -152,18 +153,19 @@ function ClientsList() {
     try {
       const dataToSend = { ...formData };
       if (!dataToSend.id.trim()) delete dataToSend.id;
+      if (dataToSend.plan_type !== 'WARRANTY') delete dataToSend.warranty_end_date;
 
       const response = await crmApi.post('/stores', dataToSend);
       if (response.data.success) {
         alert('Cliente registrado con éxito');
         setShowForm(false);
         setFormData({
-          id: '', name: '', web: '', emails: '', phone: '', plan_type: 'GO', tecnologia: '', notes: '', logo_url: ''
+          id: '', name: '', web: '', emails: '', phone: '', plan_type: 'GO', warranty_end_date: '', tecnologia: '', notes: '', logo_url: '', assigned_to: ''
         });
         fetchClients(); 
       }
     } catch (error) {
-      alert('Error al registrar el cliente en el servidor.');
+      alert(error.response?.data?.error || 'Error al registrar el cliente en el servidor.');
     }
   };
 
@@ -304,6 +306,14 @@ function ClientsList() {
                 <option value="LEAD">LEAD</option>
               </select>
             </div>
+
+            {formData.plan_type === 'WARRANTY' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <label className="crm-stat-label" htmlFor="new-warranty-end">Fecha de vencimiento de la garantía</label>
+                <input id="new-warranty-end" type="date" name="warranty_end_date" value={formData.warranty_end_date} min={todayLima()} onChange={handleInputChange} className="crm-input-text" style={{ width: 'auto' }} required />
+                <span className="crm-text-muted" style={{ fontSize: '11px' }}>Al día siguiente pasa sola a OUT OF WARRANTY.</span>
+              </div>
+            )}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               <label className="crm-stat-label">Tecnología E-commerce</label>

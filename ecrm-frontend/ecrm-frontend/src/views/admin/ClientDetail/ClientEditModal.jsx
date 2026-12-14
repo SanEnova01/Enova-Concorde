@@ -1,4 +1,5 @@
 import React from 'react';
+import { todayLima } from '../../../utils/warranty';
 
 // MODAL DE EDICIÓN
 const ClientEditModal = ({ editFormData, setEditFormData, onInputChange, onLogoUpload, onSubmit, onClose }) => (
@@ -40,6 +41,14 @@ const ClientEditModal = ({ editFormData, setEditFormData, onInputChange, onLogoU
             </select>
           </div>
         </div>
+
+        {editFormData.plan_type === 'WARRANTY' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <label className="crm-stat-label" htmlFor="edit-warranty-end">Fecha de vencimiento de la garantía</label>
+            <input id="edit-warranty-end" type="date" name="warranty_end_date" value={editFormData.warranty_end_date || ''} min={todayLima()} onChange={onInputChange} className="crm-input-text" />
+            <span className="crm-text-muted" style={{ fontSize: '11px' }}>Al día siguiente pasa sola a OUT OF WARRANTY.</span>
+          </div>
+        )}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
           <label className="crm-stat-label">Actualizar Logotipo</label>

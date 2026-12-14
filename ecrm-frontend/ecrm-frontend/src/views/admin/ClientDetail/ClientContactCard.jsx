@@ -1,5 +1,18 @@
 import React from 'react';
 import SmallAnalogOdometer from './SmallAnalogOdometer';
+import { getWarrantyInfo } from '../../../utils/warranty';
+
+const WarrantyRow = ({ client }) => {
+  const info = getWarrantyInfo(client);
+  if (!info) return null;
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+      <span style={{ fontWeight: '800', color: '#111', minWidth: '95px', fontSize: '13px' }}>FIN GARANTÍA:</span>
+      <span style={{ color: '#4b5563', fontSize: '13px', fontWeight: 'bold' }}>{info.fechaTexto}</span>
+      {info.estado && <span style={{ backgroundColor: info.fondo, color: info.color, padding: '3px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: 'bold' }}>{info.estado}</span>}
+    </div>
+  );
+};
 
 const ClientContactCard = ({ client, tickets }) => (
   <div className="crm-card-paper" style={{ margin: 0, flex: 1, boxSizing: 'border-box' }}>
@@ -27,6 +40,8 @@ const ClientContactCard = ({ client, tickets }) => (
         <span style={{ fontWeight: '800', color: '#111', minWidth: '95px', fontSize: '13px' }}>TELÉFONO:</span>
         <span style={{ color: '#4b5563', fontSize: '13px' }}>{client.phone || 'No registrado'}</span>
       </div>
+
+      <WarrantyRow client={client} />
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
         <span style={{ fontWeight: '800', color: '#111', minWidth: '95px', fontSize: '13px' }}>TICKETS:</span>

@@ -2,6 +2,7 @@ const express = require('express');
 const { emailList } = require('../middleware/auth');
 const router = express.Router();
 const StoreRepository = require('../repositories/StoreRepository');
+const { validateWarranty } = require('../services/WarrantyService');
 
 // POST: Registrar una nueva tienda/cliente
 router.post('/', async (req, res) => {
@@ -14,6 +15,9 @@ router.post('/', async (req, res) => {
         error: 'Los campos name y plan_type son obligatorios.' 
       });
     }
+
+    const warrantyError = validateWarranty(storeData);
+    if (warrantyError) return res.status(400).json({ success: false, error: warrantyError });
 
     const result = await StoreRepository.create(storeData);
     res.status(201).json({ success: true, data: result });
@@ -81,6 +85,16 @@ const updateStoreHandler = async (req, res) => {
 
     if (!id) {
       return res.status(400).json({ success: false, error: 'El ID de la tienda es requerido.' });
+    }
+
+    // Solo si cambia el plan o la fecha: las ediciones parciales (notas, responsable) siguen igual
+    if (storeData.plan_type !== undefined || storeData.warranty_end_date !== undefined) {
+      const current = await StoreRepository.getById(id);
+      if (!current) {
+        return res.status(404).json({ success: false, error: 'La tienda no existe en el sistema.' });
+      }
+      const warrantyError = validateWarranty(storeData, current);
+      if (warrantyError) return res.status(400).json({ success: false, error: warrantyError });
     }
 
     const result = await StoreRepository.update(id, storeData);

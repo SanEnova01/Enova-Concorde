@@ -15,7 +15,7 @@ test('integración con Postgres', { skip: !enabled && 'sin DB_HOST/RUN_DB_TESTS 
 
   // Esquema mínimo con las columnas que usa el código
   await db.raw('DROP TABLE IF EXISTS tickets, stores, daily_metrics CASCADE');
-  await db.raw(`CREATE TABLE stores (id text PRIMARY KEY, emails text, web text, ticket_count int DEFAULT 0)`);
+  await db.raw(`CREATE TABLE stores (id text PRIMARY KEY, emails text, web text, ticket_count int DEFAULT 0, name text, plan_type text)`);
   await db.raw(`CREATE TABLE tickets (
     id serial PRIMARY KEY, serial_number text, name text, description text, store_id text,
     priority text, task_type text, status text, assigned_to text, is_b2c boolean DEFAULT false,
@@ -247,6 +247,24 @@ test('integración con Postgres', { skip: !enabled && 'sin DB_HOST/RUN_DB_TESTS 
     const s = Object.fromEntries(sem.metricas.map((x) => [x.key, x]));
     assert.deepStrictEqual([s.resueltos.a, s.resueltos.b, s.resueltos.porcentaje], [6, 0, null]);
     assert.strictEqual(s.horas_promedio.a, 1.7); // (2 + 4 + 1 + 1 + 1 + 1) / 6
+  });
+
+  await t.test('garantía: la fecha no se corre de día y solo vencen las pasadas', async () => {
+    const Warranty = require('../src/services/WarrantyService');
+    const StoreRepository = require('../src/repositories/StoreRepository');
+    await db.raw('ALTER TABLE stores ADD COLUMN IF NOT EXISTS warranty_end_date date');
+    await db('stores').insert([
+      { id: 'w-ayer', name: 'Ayer', plan_type: 'WARRANTY', warranty_end_date: '2026-10-14' },
+      { id: 'w-hoy', name: 'Hoy', plan_type: 'WARRANTY', warranty_end_date: '2026-10-15' },
+      { id: 'w-sin', name: 'Sin fecha', plan_type: 'WARRANTY' },
+      { id: 'w-go', name: 'Go', plan_type: 'GO', warranty_end_date: '2026-01-01' }
+    ]);
+    assert.strictEqual((await StoreRepository.getById('w-hoy')).warranty_end_date, '2026-10-15');
+    const vencidas = await Warranty.expireWarranties('2026-10-15');
+    assert.deepStrictEqual(vencidas.map((s) => s.id), ['w-ayer']);
+    assert.strictEqual((await StoreRepository.getById('w-ayer')).plan_type, 'OUT_OF_WARRANTY');
+    assert.strictEqual((await StoreRepository.getById('w-sin')).plan_type, 'WARRANTY');
+    assert.strictEqual((await StoreRepository.getById('w-go')).plan_type, 'GO');
   });
 
   await db.destroy();
