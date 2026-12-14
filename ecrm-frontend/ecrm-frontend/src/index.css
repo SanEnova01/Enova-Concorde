@@ -354,6 +354,22 @@ body {
     color: var(--ink-charcoal);
 }
 
+/* Lista de tickets: en pantallas chicas o con zoom las columnas mantienen su ancho
+   (el asunto no se aplasta) y, si no caben, la tabla se desplaza hacia los lados */
+@media (min-width: 821px) {
+    .tt-table { min-width: 1040px; }
+    .tt-table th { white-space: nowrap; }
+    .tt-table th, .tt-table td { padding-left: 6px !important; padding-right: 6px !important; }
+    .tt-table td.m-card-kicker { padding: 0 !important; }
+    .tt-table td.m-card-kicker a { padding-left: 6px !important; padding-right: 6px !important; white-space: nowrap; }
+    .tt-table td.m-card-title { padding: 0 !important; min-width: 210px; }
+    .tt-table td.m-card-title > div { padding-left: 6px !important; padding-right: 6px !important; justify-content: space-between; }
+    .tt-table .tt-nowrap { white-space: nowrap; }
+    .tt-table select { max-width: 124px !important; }
+    /* El buscador y los filtros en una fila; Activos / Cerrados baja si no entra */
+    .tt-search { min-width: 540px !important; }
+}
+
 .crm-table-row-interactive {
     transition: background-color 0.15s;
 }

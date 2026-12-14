@@ -34,8 +34,8 @@ function TotalTickets() {
   const [listLoading, setListLoading] = useState(false);
   const [calendarDate, setCalendarDate] = useState(new Date());
 
-  // Totales de las pestañas Activos / Cerrados (de toda la tabla, no de la página)
-  const [counts, setCounts] = useState({ active: 0, closed: 0 });
+  // Totales de Activos / Cerrados de cada pestaña (de toda la tabla, no de la página)
+  const [counts, setCounts] = useState({ B2B: { active: 0, closed: 0 }, B2C: { active: 0, closed: 0 } });
   const [pageInfo, setPageInfo] = useState({ total: 0, totalPages: 1 });
 
   // ESTADOS DE SELECCIÓN Y BÚSQUEDA
@@ -46,6 +46,7 @@ function TotalTickets() {
   // Filtro de asignación y ordenamiento
   const [currentUser, setCurrentUser] = useState('');
   const [assigneeFilter, setAssigneeFilter] = useState(''); // '' = Todos, 'ME' = Mis Tickets, 'UNASSIGNED' = Sin Asignar
+  const [apoloOnly, setApoloOnly] = useState(false); // Solo tickets marcados para Apolo Sync
   const [sortConfig, setSortConfig] = useState({ key: 'created_at', direction: 'desc' });
 
   // TAB DE ESTADO: ACTIVOS (Sin CLOSED) VS CERRADOS (CLOSED)
@@ -87,7 +88,8 @@ function TotalTickets() {
     sort: sortConfig.key,
     order: sortConfig.direction,
     ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
-    ...(assignedParam ? { assigned_to: assignedParam } : {})
+    ...(assignedParam ? { assigned_to: assignedParam } : {}),
+    ...(apoloOnly ? { is_apolo_sync: true } : {})
   };
   const queryKey = isList ? JSON.stringify(listParams) : 'ALL';
 
@@ -140,7 +142,8 @@ function TotalTickets() {
       const stats = res.data?.data;
       if (stats) {
         const closed = Number(stats.by_status?.CLOSED || 0);
-        setCounts({ active: Math.max(Number(stats.total || 0) - closed, 0), closed });
+        const totals = { active: Math.max(Number(stats.total || 0) - closed, 0), closed };
+        setCounts({ B2B: stats.by_channel?.b2b || totals, B2C: stats.by_channel?.b2c || totals });
       }
     } catch (error) {
       console.error(error);
@@ -207,7 +210,7 @@ function TotalTickets() {
   // Limpiar seleccionados al cambiar filtros, página o vista
   useEffect(() => {
     setSelectedIds([]);
-  }, [ticketView, statusTab, debouncedSearch, assigneeFilter, listPage, viewMode]);
+  }, [ticketView, statusTab, debouncedSearch, assigneeFilter, apoloOnly, listPage, viewMode]);
 
   // Cambiar un filtro del servidor siempre vuelve a la página 1
   const withFirstPage = (setter) => (value) => {
@@ -218,6 +221,7 @@ function TotalTickets() {
   // 2. FILTRADO LOCAL (solo Kanban y Calendario; la Lista ya llega filtrada y ordenada del servidor)
   const searchedTickets = isList ? tickets : tickets
     .filter(t => (ticketView === 'B2B' ? !t.is_b2c : t.is_b2c))
+    .filter(t => !apoloOnly || t.is_apolo_sync)
     .filter(t => (statusTab === 'CLOSED' ? t.status === 'CLOSED' : t.status !== 'CLOSED'))
     .filter(t => {
       if (assigneeFilter === '') return true;
@@ -398,10 +402,12 @@ function TotalTickets() {
         setSearchTerm={setSearchTerm}
         assigneeFilter={assigneeFilter}
         setAssigneeFilter={withFirstPage(setAssigneeFilter)}
+        apoloOnly={apoloOnly}
+        setApoloOnly={withFirstPage(setApoloOnly)}
         adminUsers={adminUsers}
         statusTab={statusTab}
         setStatusTab={withFirstPage(setStatusTab)}
-        counts={counts}
+        counts={counts[ticketView]}
         onNewTicket={() => setShowCreateModal(true)}
       />
 

@@ -1,10 +1,21 @@
 import React from 'react';
 import { monthsNames } from './ticketConstants';
 
+// Día de creación en hora de Lima (created_at llega en UTC: después de las 7 p. m. ya es "mañana")
+const limaDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' });
+
 // VISTA 3: CALENDARIO
 const TicketsCalendarView = ({ tickets, calendarDate, setCalendarDate, onSelectDay, navigate }) => {
   const currentYear = calendarDate.getFullYear();
   const currentMonth = calendarDate.getMonth();
+
+  const ticketsByDay = {};
+  tickets.forEach(t => {
+    const date = new Date(t.created_at || NaN);
+    if (Number.isNaN(date.getTime())) return;
+    const key = limaDay.format(date);
+    (ticketsByDay[key] = ticketsByDay[key] || []).push(t);
+  });
 
   const renderCalendarCells = () => {
     const daysCount = new Date(currentYear, currentMonth + 1, 0).getDate();
@@ -15,7 +26,7 @@ const TicketsCalendarView = ({ tickets, calendarDate, setCalendarDate, onSelectD
 
     for (let day = 1; day <= daysCount; day++) {
       const dayString = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-      const matching = tickets.filter(t => t.created_at && t.created_at.startsWith(dayString));
+      const matching = ticketsByDay[dayString] || [];
 
       cells.push(
         <div key={day} className="crm-calendar-cell" onClick={() => onSelectDay({ dateLabel: `${day} de ${monthsNames[currentMonth]}`, list: matching })}>

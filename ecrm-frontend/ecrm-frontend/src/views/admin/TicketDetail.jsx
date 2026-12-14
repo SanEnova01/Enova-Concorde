@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import crmApi from '../../api/crmApi';
 import CloneTicketModal from '../../components/CloneTicketModal';
+import SafeHtml from '../../components/SafeHtml';
+import { getGmailUrl } from '../../utils/ticketGmail';
 
 function TicketDetail() {
   const { ticketId } = useParams();
@@ -32,6 +34,17 @@ function TicketDetail() {
   // Estados para el selector múltiple de responsables
   const [isAssignDropdownOpen, setIsAssignDropdownOpen] = useState(false);
   const assignDropdownRef = useRef(null);
+  const quickAssignRef = useRef(null);
+
+  // Aviso breve que desaparece solo (guardados rápidos)
+  const [toast, setToast] = useState('');
+  const toastTimer = useRef(null);
+  const showToast = (text) => {
+    setToast(text);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(''), 2200);
+  };
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
   
   // Función helper para manejar el string separado por comas
   const toggleAssignee = (currentString, newName) => {
@@ -114,7 +127,8 @@ function TicketDetail() {
       if (storeDropdownRef.current && !storeDropdownRef.current.contains(event.target)) {
         setIsStoreDropdownOpen(false);
       }
-      if (assignDropdownRef.current && !assignDropdownRef.current.contains(event.target)) {
+      // Hay dos selectores de responsables (edición y ficha): se cierra al hacer clic fuera de ambos
+      if (![assignDropdownRef, quickAssignRef].some(r => r.current?.contains(event.target))) {
         setIsAssignDropdownOpen(false);
       }
     };
@@ -225,10 +239,10 @@ function TicketDetail() {
       if (response.data?.success || response.status === 200) {
         setTicket(prev => ({ 
           ...prev, 
-          status: newStatus, 
-          closed_at: newStatus === 'CLOSED' ? new Date().toISOString() : prev.closed_at 
+          status: newStatus,
+          closed_at: response.data?.data ? response.data.data.closed_at : prev.closed_at
         }));
-        showAlert('Estado del ticket actualizado exitosamente.', 'success');
+        showToast('Estado actualizado');
       }
     } catch (error) {
       console.error(error);
@@ -237,14 +251,15 @@ function TicketDetail() {
   };
 
   const handleQuickUpdate = async (field, value) => {
+    // Se refleja al instante, así varios cambios seguidos parten siempre del último valor
+    const previous = ticket[field];
+    setTicket(prev => ({ ...prev, [field]: value }));
     try {
       const response = await crmApi.put(`/tickets/${ticketId}`, { [field]: value });
-      if (response.status === 200 || response.data?.success) {
-        setTicket(prev => ({ ...prev, [field]: value }));
-        showAlert('Dato actualizado correctamente en la base de datos.', 'success');
-      }
+      if (response.status === 200 || response.data?.success) showToast('Cambio guardado');
     } catch (error) {
       console.error('Error en guardado rápido:', error);
+      setTicket(prev => ({ ...prev, [field]: previous }));
       showAlert('Hubo un error al actualizar el dato.', 'error');
     }
   };
@@ -350,6 +365,12 @@ function TicketDetail() {
         </div>
       )}
 
+      {toast && (
+        <div role="status" style={{ position: 'fixed', top: '24px', left: '50%', transform: 'translateX(-50%)', zIndex: 9998, backgroundColor: '#111', color: '#FFD700', padding: '10px 18px', borderRadius: '999px', fontSize: '13px', fontWeight: 'bold', boxShadow: '0 6px 16px rgba(0,0,0,0.25)' }}>
+          ✓ {toast}
+        </div>
+      )}
+
       {/* WIDGET FLOTANTE DE CHAT */}
       <div className="td-chat" style={{ position: 'fixed', bottom: '30px', right: '30px', zIndex: 1000, display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
         
@@ -443,7 +464,7 @@ function TicketDetail() {
       {/* INTERFAZ DEL DETALLE */}
       <div className="crm-actions-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <h1 className="crm-main-title" style={{ margin: 0, border: 'none' }}>Ticket: {ticket.serial_number}</h1>
-        <div className="td-actions" style={{ display: 'flex', gap: '10px' }}>
+        <div className="td-actions" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           
           {/* CINTURÓN DE SEGURIDAD: Solo Admin / Super Admin ven estos botones */}
           {userRole !== 'client' && (
@@ -457,6 +478,15 @@ function TicketDetail() {
               <button onClick={handleDeleteTicket} className="crm-btn-border" style={{ color: '#d9534f', borderColor: '#d9534f', fontWeight: 'bold' }}>
                 Eliminar Ticket
               </button>
+              {getGmailUrl(ticket.description) && (
+                <a
+                  href={getGmailUrl(ticket.description)} target="_blank" rel="noopener noreferrer"
+                  className="crm-btn-black" title="Abrir el correo original en Gmail"
+                  style={{ backgroundColor: '#ea4335', borderColor: '#ea4335', color: '#fff', textDecoration: 'none', textAlign: 'center', whiteSpace: 'nowrap' }}
+                >
+                  ✉️ Ir a Gmail
+                </a>
+              )}
             </>
           )}
 
@@ -557,7 +587,7 @@ function TicketDetail() {
           <div className="crm-text-muted" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
             <strong>Responsables:</strong>
             {userRole !== 'client' ? (
-              <div style={{ position: 'relative', flex: 1 }}>
+              <div ref={quickAssignRef} style={{ position: 'relative', flex: 1 }}>
                 <div 
                   className="crm-select-dropdown" 
                   onClick={() => setIsAssignDropdownOpen(!isAssignDropdownOpen)}
@@ -629,8 +659,8 @@ function TicketDetail() {
 
       <div className="crm-card-paper" style={{ marginTop: '24px' }}>
         <h3 className="crm-section-title" style={{ marginTop: 0 }}>Descripción Detallada del Problema</h3>
-        {/* Utilizamos dangerouslySetInnerHTML para renderizar el HTML proveniente del scraper o notas normales */}
-        <div style={{ margin: 0, fontSize: '15px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }} dangerouslySetInnerHTML={{ __html: ticket.description || 'No se han ingresado notas adicionales.' }} />
+        {/* La descripción puede venir de correos o formularios públicos: se muestra sin ejecutar HTML */}
+        <SafeHtml html={ticket.description || 'No se han ingresado notas adicionales.'} style={{ margin: 0, fontSize: '15px', lineHeight: '1.6', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }} />
       </div>
 
       {isCloneOpen && userRole !== 'client' && (

@@ -1,5 +1,6 @@
 import React from 'react';
 import { statuses, priorities, taskTypes } from './ticketConstants';
+import { getGmailUrl } from '../../../utils/ticketGmail';
 
 // VISTA 1: LISTA (paginada desde el servidor)
 const TicketsListView = ({
@@ -27,10 +28,13 @@ const TicketsListView = ({
               Asunto {sortConfig.key === 'name' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : '↕'}
             </th>
             <th onClick={() => handleSort('store_id')} style={{ padding: '12px 16px', fontSize: '12px', fontWeight: '900', color: '#111', cursor: 'pointer', userSelect: 'none' }}>
-              Store ID / Tienda {sortConfig.key === 'store_id' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : '↕'}
+              Tienda {sortConfig.key === 'store_id' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : '↕'}
             </th>
             <th onClick={() => handleSort('status')} style={{ padding: '12px 16px', fontSize: '12px', fontWeight: '900', color: '#111', cursor: 'pointer', userSelect: 'none' }}>
               Estado {sortConfig.key === 'status' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : '↕'}
+            </th>
+            <th onClick={() => handleSort('is_apolo_sync')} style={{ padding: '12px 16px', fontSize: '12px', fontWeight: '900', color: '#111', textAlign: 'center', cursor: 'pointer', userSelect: 'none' }}>
+              Apolo {sortConfig.key === 'is_apolo_sync' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : '↕'}
             </th>
             <th onClick={() => handleSort('priority')} style={{ padding: '12px 16px', fontSize: '12px', fontWeight: '900', color: '#111', cursor: 'pointer', userSelect: 'none' }}>
               Prioridad {sortConfig.key === 'priority' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : '↕'}
@@ -40,9 +44,6 @@ const TicketsListView = ({
             </th>
             <th onClick={() => handleSort('assigned_to')} style={{ padding: '12px 16px', fontSize: '12px', fontWeight: '900', color: '#111', cursor: 'pointer', userSelect: 'none' }}>
               Responsable {sortConfig.key === 'assigned_to' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : '↕'}
-            </th>
-            <th onClick={() => handleSort('is_apolo_sync')} style={{ padding: '12px 16px', fontSize: '12px', fontWeight: '900', color: '#111', textAlign: 'center', cursor: 'pointer', userSelect: 'none' }}>
-              Apolo Sync {sortConfig.key === 'is_apolo_sync' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : '↕'}
             </th>
             <th onClick={() => handleSort('created_at')} style={{ padding: '12px 16px', fontSize: '12px', fontWeight: '900', color: '#111', cursor: 'pointer', userSelect: 'none' }}>
               Fecha {sortConfig.key === 'created_at' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : '↕'}
@@ -101,23 +102,18 @@ const TicketsListView = ({
                       >
                         {t.name}
                       </a>
-                      {(() => {
-                        const match = t.description?.match(/\[GMAIL_ID:\s*([a-zA-Z0-9]+)\]/);
-                        if (match && match[1]) {
-                          return (
-                            <a
-                              href={`https://mail.google.com/mail/u/1/#all/${match[1]}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={(e) => e.stopPropagation()}
-                              style={{ display: 'inline-block', marginLeft: '8px', fontSize: '10px', backgroundColor: '#ea4335', color: '#fff', padding: '2px 6px', borderRadius: '4px', textDecoration: 'none', fontWeight: 'bold' }}
-                            >
-                              ✉️ Ir a Gmail
-                            </a>
-                          );
-                        }
-                        return null;
-                      })()}
+                      {getGmailUrl(t.description) && (
+                        <a
+                          href={getGmailUrl(t.description)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Abrir el correo original en Gmail"
+                          onClick={(e) => e.stopPropagation()}
+                          style={{ flexShrink: 0, whiteSpace: 'nowrap', marginLeft: '8px', fontSize: '10px', backgroundColor: '#ea4335', color: '#fff', padding: '3px 6px', borderRadius: '4px', textDecoration: 'none', fontWeight: 'bold' }}
+                        >
+                          ✉️ Gmail
+                        </a>
+                      )}
                     </div>
                   </td>
 
@@ -162,6 +158,18 @@ const TicketsListView = ({
                     >
                       {statuses.map(s => <option key={s} value={s}>{s}</option>)}
                     </select>
+                  </td>
+
+                  {/* APOLO SYNC: se marca sin entrar al detalle */}
+                  <td data-label="Apolo" className="m-card-half" style={{ padding: '12px 16px', fontSize: '12px', textAlign: 'center' }}>
+                    <input
+                      type="checkbox"
+                      checked={!!t.is_apolo_sync}
+                      onChange={(e) => handleSingleFieldChange(t.id, 'is_apolo_sync', e.target.checked)}
+                      aria-label={`Apolo Sync para ${t.serial_number || t.id}`}
+                      title={t.is_apolo_sync ? 'Requiere acción en Apolo Sync' : 'Marcar para Apolo Sync'}
+                      style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: '#0ea5e9', verticalAlign: 'middle' }}
+                    />
                   </td>
 
                   {/* EDITAR PRIORIDAD EN LÍNEA */}
@@ -219,17 +227,7 @@ const TicketsListView = ({
                     )}
                   </td>
 
-                  <td data-label="Apolo" className="m-card-half" style={{ padding: '12px 16px', fontSize: '12px', textAlign: 'center' }}>
-                    {t.is_apolo_sync ? (
-                      <span style={{ backgroundColor: '#e0f2fe', color: '#0369a1', padding: '3px 8px', borderRadius: '4px', fontWeight: 'bold', fontSize: '11px' }}>
-                        ✓ Apolo
-                      </span>
-                    ) : (
-                      <span style={{ color: '#9ca3af' }}>-</span>
-                    )}
-                  </td>
-
-                  <td data-label="Fecha" className="m-card-half" style={{ padding: '12px 16px', fontSize: '12px', color: '#6b7280' }}>
+                  <td data-label="Fecha" className="m-card-half tt-nowrap" style={{ padding: '12px 16px', fontSize: '12px', color: '#6b7280' }}>
                     {new Date(t.created_at).toLocaleDateString()}
                   </td>
                 </tr>

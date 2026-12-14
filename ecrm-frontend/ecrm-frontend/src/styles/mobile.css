@@ -434,9 +434,10 @@
   .tt-list-wrap { background: transparent !important; border: none !important; box-shadow: none !important; overflow: visible !important; }
   .tt-list-wrap > div:first-child { overflow: visible !important; }
   .tt-table tr { cursor: default; }
-  .tt-table td.m-card-kicker a, .tt-table td.m-card-title a { padding: 0 !important; }
+  .tt-table td.m-card-kicker a, .tt-table td.m-card-title a:not([target]) { padding: 0 !important; }
   .tt-table td.m-card-title > div { padding: 0 !important; flex-wrap: wrap; gap: 6px; }
-  .tt-table td.m-card-title a { font-size: 16px !important; font-weight: 800 !important; line-height: 1.3; }
+  .tt-table td.m-card-title a[target] { margin-left: 0 !important; font-size: 12px !important; }
+  .tt-table td.m-card-title a:not([target]) { font-size: 16px !important; font-weight: 800 !important; line-height: 1.3; }
   .tt-list-wrap .m-pager { margin-top: 12px; border: none !important; background: transparent !important; padding: 0 !important; }
 }
 
@@ -448,7 +449,7 @@
     gap: 8px !important;
     width: 100%;
   }
-  .td-actions > button { width: 100%; font-size: 13px !important; padding: 10px 8px !important; }
+  .td-actions > button, .td-actions > a { box-sizing: border-box; width: 100%; font-size: 13px !important; padding: 10px 8px !important; }
   .td-actions > button:first-child { grid-column: 1 / -1; }
 
   /* Botón de chat: arriba de la barra inferior */

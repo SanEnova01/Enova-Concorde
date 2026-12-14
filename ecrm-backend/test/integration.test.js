@@ -44,6 +44,7 @@ test('integración con Postgres', { skip: !enabled && 'sin DB_HOST/RUN_DB_TESTS 
     assert.strictEqual(s.total, 23);
     assert.strictEqual(s.by_status.CLOSED, 1);
     assert.strictEqual(s.by_status.OPEN, 22);
+    assert.deepStrictEqual(s.by_channel, { b2b: { active: 22, closed: 1 }, b2c: { active: 0, closed: 0 } });
     assert.deepStrictEqual(s.by_store.s2, { total: 3, active: 2 });
     assert.deepStrictEqual(s.mine.map((m) => m.name), ['mío']);
   });

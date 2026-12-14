@@ -274,7 +274,7 @@ ${baseDescription}`.trim(),
   // Conteos para el dashboard calculados en la base (antes se bajaban todos los tickets al navegador)
   static async getStats(assigneeName) {
     const statusExpr = "UPPER(COALESCE(status, 'OPEN'))";
-    const [totalRow, byStatusRows, byStoreRows, mineRows] = await Promise.all([
+    const [totalRow, byStatusRows, byStoreRows, mineRows, byChannelRows] = await Promise.all([
       db('tickets').count('* as n').first(),
       db('tickets').select(db.raw(`${statusExpr} as status`)).count('* as n').groupByRaw(statusExpr),
       db('tickets')
@@ -289,8 +289,20 @@ ${baseDescription}`.trim(),
           .where('assigned_to', 'ilike', `%${String(assigneeName).replace(/[%_]/g, '')}%`)
           .select('id', 'serial_number', 'name', 'store_id', 'status', 'priority', 'task_type', 'assigned_to', 'created_at')
           .orderBy('created_at', 'desc')
-        : Promise.resolve([])
+        : Promise.resolve([]),
+      // Activos / cerrados por pestaña: Agencia (b2b) y Clientes Hub (b2c)
+      db('tickets')
+        .select(db.raw('COALESCE(is_b2c, false) as is_b2c'))
+        .count('* as total')
+        .select(db.raw(`SUM(CASE WHEN ${statusExpr} = 'CLOSED' THEN 1 ELSE 0 END) as closed`))
+        .groupByRaw('COALESCE(is_b2c, false)')
     ]);
+
+    const by_channel = { b2b: { active: 0, closed: 0 }, b2c: { active: 0, closed: 0 } };
+    byChannelRows.forEach((r) => {
+      const closed = Number(r.closed);
+      by_channel[r.is_b2c ? 'b2c' : 'b2b'] = { active: Number(r.total) - closed, closed };
+    });
 
     const by_status = {};
     byStatusRows.forEach((r) => { by_status[r.status] = Number(r.n); });
@@ -299,7 +311,7 @@ ${baseDescription}`.trim(),
     // assigned_to es una lista separada por comas: se confirma el nombre exacto
     const mine = mineRows.filter((t) => String(t.assigned_to || '').split(',').map((n) => n.trim()).includes(assigneeName));
 
-    return { total: Number(totalRow?.n || 0), by_status, by_store, mine };
+    return { total: Number(totalRow?.n || 0), by_status, by_channel, by_store, mine };
   }
 
   static async update(id, data) {

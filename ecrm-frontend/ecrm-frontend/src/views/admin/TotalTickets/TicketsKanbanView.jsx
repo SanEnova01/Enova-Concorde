@@ -1,5 +1,6 @@
 import React from 'react';
 import { statuses } from './ticketConstants';
+import { getGmailUrl } from '../../../utils/ticketGmail';
 
 // VISTA 2: KANBAN
 const TicketsKanbanView = ({
@@ -39,23 +40,18 @@ const TicketsKanbanView = ({
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#666666' }}>{t.serial_number || t.id}</span>
                     <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                      {(() => {
-                        const match = t.description?.match(/\[GMAIL_ID:\s*([a-zA-Z0-9]+)\]/);
-                        if (match && match[1]) {
-                          return (
-                            <a
-                              href={`https://mail.google.com/mail/u/1/#all/${match[1]}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={(e) => e.stopPropagation()}
-                              style={{ fontSize: '10px', backgroundColor: '#ea4335', color: '#fff', padding: '2px 4px', borderRadius: '4px', textDecoration: 'none' }}
-                            >
-                              ✉️
-                            </a>
-                          );
-                        }
-                        return null;
-                      })()}
+                      {getGmailUrl(t.description) && (
+                        <a
+                          href={getGmailUrl(t.description)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Abrir el correo original en Gmail"
+                          onClick={(e) => e.stopPropagation()}
+                          style={{ fontSize: '10px', backgroundColor: '#ea4335', color: '#fff', padding: '2px 4px', borderRadius: '4px', textDecoration: 'none' }}
+                        >
+                          ✉️
+                        </a>
+                      )}
                       <span style={{ fontSize: '10px', fontWeight: 'bold', color: t.priority === 'HIGH' || t.priority === 'CRITICAL' ? '#dc2626' : '#111111' }}>{t.priority}</span>
                     </div>
                   </div>

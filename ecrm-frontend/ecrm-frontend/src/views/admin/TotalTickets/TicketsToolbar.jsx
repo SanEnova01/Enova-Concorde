@@ -5,7 +5,7 @@ import handleCopyEmailTemplate from './copyEmailTemplate';
 // CABECERA Y CONTROLES (pestañas B2B/B2C, vista, búsqueda, responsable, activos/cerrados)
 const TicketsToolbar = ({
   ticketView, setTicketView, viewMode, setViewMode, searchTerm, setSearchTerm,
-  assigneeFilter, setAssigneeFilter, adminUsers, statusTab, setStatusTab, counts, onNewTicket
+  assigneeFilter, setAssigneeFilter, apoloOnly, setApoloOnly, adminUsers, statusTab, setStatusTab, counts, onNewTicket
 }) => (
   <div className="crm-actions-bar tt-toolbar" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '16px' }}>
     <div className="tt-head" style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
@@ -91,6 +91,15 @@ const TicketsToolbar = ({
             ))}
           </optgroup>
         </select>
+        <button
+          type="button"
+          aria-pressed={apoloOnly}
+          onClick={() => setApoloOnly(!apoloOnly)}
+          title="Ver solo los tickets que requieren acción en Apolo Sync"
+          style={{ padding: '0 14px', height: '38px', backgroundColor: apoloOnly ? '#0ea5e9' : '#fff', color: apoloOnly ? '#fff' : '#111', border: '2px solid #111', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer', whiteSpace: 'nowrap' }}
+        >
+          {apoloOnly ? '✓ ' : ''}Solo Apolo
+        </button>
       </div>
 
       {/* SELECCIÓN ACTIVOS / CERRADOS */}
