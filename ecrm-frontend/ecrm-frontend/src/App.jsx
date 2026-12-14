@@ -33,7 +33,6 @@ const ReportGenerator = lazy(() => import('./views/admin/ReportGenerator'));
 import ProtectedRoute from './components/ProtectedRoute';
 import crmApi from './api/crmApi';
 const ImageExtractorView = lazy(() => import('./views/admin/ImageExtractorView'));
-const QuoteGenerator = lazy(() => import('./views/admin/QuoteGenerator'));
 const ProductivityView = lazy(() => import('./views/admin/ProductivityView'));
 function AdminLayout({ children }) {
   const location = useLocation();
@@ -103,7 +102,6 @@ function AdminLayout({ children }) {
     { path: '/client/tickets', label: 'Tablero de Tickets', allowed: ['client'] },
     { path: '/admin/reviews', icon: <ShieldCheck size={20} />, label: 'Reportes diarios', allowed: ['super admin', 'admin'] },
     { path: '/admin/metricas', label: 'Métricas Generales', allowed: ['super admin', 'admin'] },
-    { path: '/admin/cotizaciones/nueva', label: 'Cotizaciones', allowed: ['super admin'] },
     { 
       id: 'concorde_tools', 
       label: 'Concorde Tools', 
@@ -524,11 +522,6 @@ function App() {
         <Route path="/admin/extractor" element={
           <ProtectedRoute allowedRoles={['super admin', 'admin']}>
             <AdminLayout><ImageExtractorView /></AdminLayout>
-          </ProtectedRoute>
-        } />
-        <Route path="/admin/cotizaciones/nueva" element={
-          <ProtectedRoute allowedRoles={['super admin']}>
-            <AdminLayout><QuoteGenerator /></AdminLayout>
           </ProtectedRoute>
         } />
         <Route path="/admin/productividad" element={
