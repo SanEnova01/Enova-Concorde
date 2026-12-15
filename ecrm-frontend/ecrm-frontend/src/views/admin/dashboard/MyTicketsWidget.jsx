@@ -1,25 +1,36 @@
 import React, { useState } from 'react';
 
 // 🌟 SUBCOMPONENTE: Mis Tickets Asignados (Estilo Windows 95/99 adaptado al theme)
-// Día de Mantenimiento (se prende en el Panel de Control): para el equipo los tickets pasan a
-// segundo plano. Es solo visual: se siguen viendo y abriendo; el super admin solo ve un aviso.
-const MaintenanceNotice = () => (
-  <div role="status" style={{
-    border: '2px solid #111', marginBottom: '10px',
-    background: 'repeating-linear-gradient(45deg, #FFD700 0 14px, #111 14px 28px)', padding: '6px'
+// Día de Mantenimiento (se prende en el Panel de Control): el recuadro queda tachado con una X
+// y un cartel amarillo y negro. Es solo visual: el cartel no bloquea clics y los tickets se siguen abriendo.
+const MaintenanceOverlay = () => (
+  <div role="status" aria-label="Día de Mantenimiento" style={{
+    position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 2,
+    display: 'flex', alignItems: 'center', justifyContent: 'center'
   }}>
-    <div style={{ backgroundColor: '#fff', border: '2px solid #111', padding: '14px 10px', textAlign: 'center' }}>
-      <div style={{ fontSize: '18px', fontWeight: 900, letterSpacing: '1px' }}>🛠️ DÍA DE MANTENIMIENTO</div>
-      <div style={{ fontSize: '11px', marginTop: '6px', color: '#333' }}>
-        Hoy toca el reporte y mantenimiento quincenal de las webs. Los tickets pasan a segundo plano.
+    <svg width="100%" height="100%" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0 }} aria-hidden="true">
+      <line x1="0" y1="0" x2="100%" y2="100%" stroke="#111" strokeWidth="9" />
+      <line x1="100%" y1="0" x2="0" y2="100%" stroke="#111" strokeWidth="9" />
+      <line x1="0" y1="0" x2="100%" y2="100%" stroke="#FFD700" strokeWidth="4" strokeDasharray="14 10" />
+      <line x1="100%" y1="0" x2="0" y2="100%" stroke="#FFD700" strokeWidth="4" strokeDasharray="14 10" />
+    </svg>
+    <div style={{
+      position: 'relative', border: '3px solid #111', padding: '6px', maxWidth: '86%',
+      background: 'repeating-linear-gradient(45deg, #FFD700 0 12px, #111 12px 24px)',
+      boxShadow: '4px 4px 0 rgba(0,0,0,0.35)'
+    }}>
+      <div style={{
+        backgroundColor: '#FFD700', border: '3px solid #111', padding: '12px 18px', textAlign: 'center',
+        color: '#111', fontWeight: 900, fontSize: '20px', letterSpacing: '1px', lineHeight: 1.15
+      }}>
+        🛠️ DÍA DE MANTENIMIENTO
       </div>
     </div>
   </div>
 );
 
-const MyTicketsWidget = ({ myTickets, navigate, maintenance, isSuperAdmin }) => {
+const MyTicketsWidget = ({ myTickets, navigate, maintenance }) => {
   const maintenanceOn = !!maintenance?.active;
-  const dimTickets = maintenanceOn && !isSuperAdmin;
   const [page, setPage] = useState(1);
   const itemsPerPage = 4;
   const totalPages = Math.ceil(myTickets.length / itemsPerPage) || 1;
@@ -59,15 +70,10 @@ const MyTicketsWidget = ({ myTickets, navigate, maintenance, isSuperAdmin }) => 
       </div>
 
       {/* Contenido */}
-      <div style={{ padding: '8px', backgroundColor: '#ffffff', border: '1px solid', borderColor: '#888 #fff #fff #888', minHeight: '220px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+      <div style={{ padding: '8px', backgroundColor: '#ffffff', border: '1px solid', borderColor: '#888 #fff #fff #888', minHeight: '220px', position: 'relative', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
         
-        {dimTickets && <MaintenanceNotice />}
-        {maintenanceOn && isSuperAdmin && (
-          <div style={{ fontSize: '10px', fontWeight: 'bold', backgroundColor: '#FFD700', border: '1px solid #111', padding: '3px 6px', marginBottom: '8px' }}>
-            🛠️ Día de Mantenimiento activo: el equipo ve este recuadro en segundo plano.
-          </div>
-        )}
-        <div className={dimTickets ? 'mt-dimmed' : undefined} style={{ display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between' }}>
+        {maintenanceOn && <MaintenanceOverlay />}
+        <div className={maintenanceOn ? 'mt-dimmed' : undefined} style={{ display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between' }}>
         {myTickets.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '40px 0', fontSize: '12px', color: '#666' }}>
             No hay tickets pendientes asignados a ti.

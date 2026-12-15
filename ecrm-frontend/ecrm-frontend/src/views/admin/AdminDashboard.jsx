@@ -34,7 +34,7 @@ const [aiBanner, setAiBanner] = useState({
 
   // 🌟 NUEVOS ESTADOS PARA LOS TICKETS Y TIENDAS ASIGNADAS
   const [currentUser, setCurrentUser] = useState('');
-  const [userRole, setUserRole] = useState(''); 
+  const [, setUserRole] = useState(''); 
   const [maintenance, setMaintenance] = useState(null); // Día de Mantenimiento (Panel de Control)
   const [myTickets, setMyTickets] = useState([]);
   const [showMyStoresOnly, setShowMyStoresOnly] = useState(false); // 🌟 Filtro de Mis Tiendas
@@ -430,7 +430,7 @@ const [isMatrixMode, setIsMatrixMode] = useState(false);
         <div className="dash-side" style={{ flex: '1 1 300px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           
           {/* 🌟 NUEVO WIDGET W95 */}
-          <MyTicketsWidget myTickets={myTickets} navigate={navigate} maintenance={maintenance} isSuperAdmin={userRole === 'super admin'} />
+          <MyTicketsWidget myTickets={myTickets} navigate={navigate} maintenance={maintenance} />
 
           {/* 🌟 NUEVO MONITOR DE MÓDULOS W95 (VISIBLE PARA TODOS) */}
           <StoreMonitorWidget 
