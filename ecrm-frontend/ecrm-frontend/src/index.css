@@ -564,7 +564,7 @@ body {
 /* Cielo de Lima de fondo en la parte superior de todas las páginas (CockpitSky.jsx).
    z-index -1 sin crear contextos de apilamiento: no afecta modales ni el menú. */
 .crm-main-content { position: relative; }
-.cockpit-sky { position: absolute; top: 0; left: 0; right: 0; height: 220px; z-index: -1; overflow: hidden; pointer-events: none; }
+.cockpit-sky { position: absolute; top: 0; left: 0; right: 0; height: 165px; z-index: -1; overflow: hidden; pointer-events: none; }
 .cockpit-sky.is-dark ~ * .crm-main-title { color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.55); }
 .cockpit-sky ~ * .dash-ai-card .crm-main-title { color: #111; text-shadow: none; }
 .sky-star { position: absolute; border-radius: 50%; background: #fff; animation: sky-twinkle 3.5s ease-in-out infinite; }

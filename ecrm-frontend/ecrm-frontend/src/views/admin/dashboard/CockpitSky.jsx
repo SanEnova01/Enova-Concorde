@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useLimaWeather, describeWeather, limaHour } from '../../../utils/limaWeather';
 
 // Fondo superior de todas las páginas (AdminLayout): el cielo de Lima como desde la cabina del Concorde.
-// El color sigue la hora de Perú y las nubes/lluvia el clima real (Open-Meteo). Abajo se funde con el fondo.
+// El color sigue la hora de Perú y las nubes/lluvia el clima real (Open-Meteo). Termina en un borde recto.
 
 // Colores del cielo [arriba, horizonte] por tramo horario (hora decimal de Lima)
 const SKY = [
@@ -96,8 +96,6 @@ function CockpitSky() {
 
       {/* Reflejo del vidrio */}
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(115deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 30%)' }} />
-      {/* Fundido con el fondo de la página */}
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%', background: 'linear-gradient(180deg, rgba(0,0,0,0) 0%, var(--kindle-paper-bg) 100%)' }} />
     </div>
   );
 }
