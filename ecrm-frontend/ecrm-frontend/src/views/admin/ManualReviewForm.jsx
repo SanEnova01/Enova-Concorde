@@ -355,13 +355,13 @@ const ManualReviewForm = () => {
       <div className="m-scroll-x" style={{ display: 'flex', gap: '8px', borderBottom: '2px solid #111', paddingBottom: '12px', marginBottom: '16px' }}>
         <button 
           onClick={() => setActiveTab('FORM')}
-          style={{ padding: '10px 20px', backgroundColor: activeTab === 'FORM' ? '#111' : 'transparent', color: activeTab === 'FORM' ? '#FFD700' : '#4b5563', border: activeTab === 'FORM' ? '2px solid #111' : '2px solid transparent', borderRadius: '6px', fontWeight: '900', cursor: 'pointer' }}
+          style={{ padding: '10px 20px', backgroundColor: activeTab === 'FORM' ? '#111' : '#fff', color: activeTab === 'FORM' ? '#FFD700' : '#111', border: '2px solid #111', borderRadius: '6px', fontWeight: '900', cursor: 'pointer' }}
         >
           Registro Diario
         </button>
         <button 
           onClick={() => setActiveTab('HISTORY')}
-          style={{ padding: '10px 20px', backgroundColor: activeTab === 'HISTORY' ? '#111' : 'transparent', color: activeTab === 'HISTORY' ? '#FFD700' : '#4b5563', border: activeTab === 'HISTORY' ? '2px solid #111' : '2px solid transparent', borderRadius: '6px', fontWeight: '900', cursor: 'pointer' }}
+          style={{ padding: '10px 20px', backgroundColor: activeTab === 'HISTORY' ? '#111' : '#fff', color: activeTab === 'HISTORY' ? '#FFD700' : '#111', border: '2px solid #111', borderRadius: '6px', fontWeight: '900', cursor: 'pointer' }}
         >
           Historial Global (Por Carpetas)
         </button>

@@ -49,7 +49,7 @@ function Cloud({ top, w, dur, delay, o, tint }) {
   );
 }
 
-function CockpitSky() {
+function CockpitSky({ height }) {
   const [hour, setHour] = useState(() => limaHour());
   const weather = useLimaWeather();
 
@@ -70,7 +70,7 @@ function CockpitSky() {
   const dark = night || hour < 6.5 || hour >= 16.5;
 
   return (
-    <div className={`cockpit-sky${dark ? ' is-dark' : ''}`} aria-hidden="true">
+    <div className={`cockpit-sky${dark ? ' is-dark' : ''}`} aria-hidden="true" style={height ? { height } : undefined}>
       <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(180deg, ${band.top} 0%, ${band.bottom} 100%)`, transition: 'background 2s' }} />
 
       {night && !overcast && STARS.map((st, i) => (

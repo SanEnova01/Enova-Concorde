@@ -35,6 +35,10 @@ import crmApi from './api/crmApi';
 import CockpitSky from './views/admin/dashboard/CockpitSky';
 const ImageExtractorView = lazy(() => import('./views/admin/ImageExtractorView'));
 const ProductivityView = lazy(() => import('./views/admin/ProductivityView'));
+// Cielo de fondo (CockpitSky): no se muestra en Concorde Tools; en algunas páginas termina más arriba
+const SKY_HIDDEN = ['/admin/auditorias', '/admin/analyzer', '/admin/reportes', '/admin/analisis-reportes', '/admin/extractor', '/admin/knowledge', '/admin/productividad'];
+const SKY_HEIGHT = { '/admin/reviews': 122 }; // justo bajo las pestañas de Reportes diarios
+
 function AdminLayout({ children }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -396,7 +400,9 @@ function AdminLayout({ children }) {
       )}
 
       <div className="crm-main-content">
-        <CockpitSky />
+        {!SKY_HIDDEN.some((p) => location.pathname.startsWith(p)) && (
+          <CockpitSky height={SKY_HEIGHT[location.pathname]} />
+        )}
         {children}
       </div>
     </div>
