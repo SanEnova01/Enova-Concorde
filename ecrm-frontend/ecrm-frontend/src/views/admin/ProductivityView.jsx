@@ -14,9 +14,9 @@ import ProductivityCompare from './productivity/ProductivityCompare';
 // ── Semáforo de rendimiento ─────────────────────────────────────────────
 // Umbrales en un solo lugar para ajustarlos fácil.
 const THRESHOLDS = {
-  // Resolución en horas hábiles. Los tickets de más de 3 días hábiles (30 h) no entran al promedio
-  // (los excluye el backend), así que el promedio nunca pasa de 30 h: ≤1 día hábil bien, ≤2 días atención.
-  horas: { good: 10, warn: 20 },
+  // Resolución en horas corridas (24/7). Los automáticos y los tickets de más de 3 días (72 h) no entran
+  // al promedio (los excluye el backend), así que nunca pasa de 72 h: ≤1 día bien, ≤2 días atención.
+  horas: { good: 24, warn: 48 },
   diasPendiente: { good: 3, warn: 7 },  // pendiente más antiguo: ≤3 d bien, ≤7 d atención, más = crítico
   balance: { good: 1, warn: 0.8 }       // resueltos ÷ creados: ≥100 % bien, ≥80 % atención, menos = crítico
 };
@@ -48,8 +48,8 @@ function SignalLegend() {
   );
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 18px', fontSize: '12px', color: '#444' }}>
-      {item('good', `resolución ≤ ${THRESHOLDS.horas.good} h hábiles · pendiente ≤ ${THRESHOLDS.diasPendiente.good} d · resueltos ≥ ${THRESHOLDS.balance.good * 100}% de creados`)}
-      {item('warn', `≤ ${THRESHOLDS.horas.warn} h hábiles · ≤ ${THRESHOLDS.diasPendiente.warn} d · ≥ ${THRESHOLDS.balance.warn * 100}%`)}
+      {item('good', `resolución ≤ ${THRESHOLDS.horas.good} h · pendiente ≤ ${THRESHOLDS.diasPendiente.good} d · resueltos ≥ ${THRESHOLDS.balance.good * 100}% de creados`)}
+      {item('warn', `≤ ${THRESHOLDS.horas.warn} h · ≤ ${THRESHOLDS.diasPendiente.warn} d · ≥ ${THRESHOLDS.balance.warn * 100}%`)}
       {item('bad', 'por encima / por debajo de eso')}
     </div>
   );
@@ -286,12 +286,13 @@ export default function ProductivityView() {
               label="Tiempo promedio"
               value={fmtHours(r.horas_promedio)}
               sub={[
-                'de En progreso a cerrado, horas hábiles L-V 9:00-19:00 (1 d = 10 h)',
+                'de En progreso a cerrado, horas corridas, sin automáticos',
+                r.medidos ? `${r.medidos} ${r.medidos === 1 ? 'ticket medido' : 'tickets medidos'}` : null,
                 r.largos ? `${r.largos} de más de 3 d fuera del promedio` : null,
-                r.horas_promedio === null && r.resueltos > 0 ? 'sin tiempos medibles: ningún ticket del período pasó por En progreso' : null
+                r.horas_promedio === null && r.resueltos > 0 ? 'sin tickets medibles en el período' : null
               ].filter(Boolean).join(' · ')}
               level={lowerIsBetter(r.horas_promedio, THRESHOLDS.horas)}
-              why={`En horas hábiles: bien ≤ ${THRESHOLDS.horas.good} h, atención ≤ ${THRESHOLDS.horas.warn} h`}
+              why={`Bien ≤ ${THRESHOLDS.horas.good} h, atención ≤ ${THRESHOLDS.horas.warn} h`}
             />
             <StatTile
               label="Pendientes hoy"
@@ -308,14 +309,14 @@ export default function ProductivityView() {
           </Section>
 
           <div className="m-cols-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: '20px' }}>
-            <Section title="Resueltos por responsable" hint="Tiempo desde que el ticket pasa a En progreso hasta que se cierra, en horas hábiles (L-V 9:00-19:00, 1 d = 10 h); el tiempo en OPEN no cuenta. Promedio y mediana sin los tickets de más de 3 días hábiles («Largos»); los cerrados directo desde OPEN cuentan como resueltos y no entran al tiempo. Un ticket con varios responsables cuenta para cada uno.">
+            <Section title="Resueltos por responsable" hint="Tiempo desde que el ticket pasa a En progreso hasta que se cierra, en horas corridas (incluye noches y fines de semana); el tiempo en OPEN no cuenta. Promedio y mediana sin los automáticos (revisión diaria y Enova Team) ni los tickets de más de 3 días («Largos»); los cerrados directo desde OPEN cuentan como resueltos y no entran al tiempo. Un ticket con varios responsables cuenta para cada uno.">
               <Table
                 columns={[
                   { key: 'responsable', label: 'Responsable', render: (x) => displayName(x.responsable) },
                   { key: 'resueltos', label: 'Resueltos', num: true },
                   { key: 'cerrados', label: 'De ellos cerrados', num: true },
-                  { key: 'horas_promedio', label: 'Promedio hábil', num: true, render: (x) => <Signal level={lowerIsBetter(x.horas_promedio, THRESHOLDS.horas)} why="tiempo promedio de resolución">{fmtHours(x.horas_promedio)}</Signal> },
-                  { key: 'horas_mediana', label: 'Mediana hábil', num: true, render: (x) => fmtHours(x.horas_mediana) },
+                  { key: 'horas_promedio', label: 'Promedio', num: true, render: (x) => <Signal level={lowerIsBetter(x.horas_promedio, THRESHOLDS.horas)} why="tiempo promedio de resolución">{fmtHours(x.horas_promedio)}</Signal> },
+                  { key: 'horas_mediana', label: 'Mediana', num: true, render: (x) => fmtHours(x.horas_mediana) },
                   { key: 'largos', label: 'Largos (>3 d)', num: true }
                 ]}
                 rows={data.resueltos}

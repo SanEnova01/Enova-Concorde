@@ -13,12 +13,11 @@ export const shiftDays = (ymd, n) => {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 };
-// Tiempos de resolución en horas HÁBILES (L-V 9:00-19:00 Lima): 1 día hábil = 10 h
-export const WORK_HOURS_PER_DAY = 10;
+// Tiempos de resolución en horas corridas (1 d = 24 h): desde 2 días se muestran en días
 export const fmtHours = (h) => {
   if (h === null || h === undefined) return '—';
-  if (h < 2 * WORK_HOURS_PER_DAY) return `${h} h`;
-  return `${Math.round((h / WORK_HOURS_PER_DAY) * 10) / 10} d`;
+  if (h < 48) return `${h} h`;
+  return `${Math.round((h / 24) * 10) / 10} d`;
 };
 
 export const card = {

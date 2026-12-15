@@ -2,7 +2,7 @@ const Productivity = require('./ProductivityRepository');
 
 // Comparador de períodos (mes, semestre, año) para reportes de mejora y crecimiento.
 // Cada período se calcula con las mismas consultas SQL que la vista de productividad
-// (horas hábiles, sin tickets de más de 3 días hábiles en el promedio, etc.).
+// (horas corridas, sin automáticos ni tickets de más de 3 días en el promedio, etc.).
 // Aquí solo se arman los rangos y se restan/dividen los totales que devuelve Postgres.
 
 const { FilterError, parseFilters, limaToday, addDays, UNASSIGNED_LABEL } = Productivity;
@@ -124,8 +124,8 @@ function buildMetrics(A, B) {
     metric('creados', 'Tickets creados', ra.creados, rb.creados, null),
     metric('resueltos', 'Tickets resueltos/cerrados', ra.resueltos, rb.resueltos, 'up'),
     metric('cumplimiento', 'Resueltos ÷ creados', cumplimiento(ra), cumplimiento(rb), 'up', '%'),
-    metric('horas_promedio', 'Tiempo promedio de resolución (h hábiles)', ra.horas_promedio, rb.horas_promedio, 'down', 'h'),
-    metric('largos', 'Tickets largos (>3 días hábiles)', ra.largos, rb.largos, 'down'),
+    metric('horas_promedio', 'Tiempo promedio de resolución (sin automáticos)', ra.horas_promedio, rb.horas_promedio, 'down', 'h'),
+    metric('largos', 'Tickets largos (>3 días)', ra.largos, rb.largos, 'down'),
     metric('responsables', 'Responsables con tickets resueltos', personas(A).length, personas(B).length, null),
     metric('por_responsable', 'Resueltos por responsable (promedio)', porPersona(A), porPersona(B), 'up'),
     metric('tiendas', 'Tiendas atendidas', tiendasAtendidas(A), tiendasAtendidas(B), null),

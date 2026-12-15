@@ -1,10 +1,12 @@
 const db = require('../config/db');
+const { DAILY_TICKET_NAME } = require('../services/DailyTicketService');
 
 // Productividad del equipo (Concorde Tools). Todo se calcula en Postgres.
 // - Fechas: los días del filtro son días de Lima; los timestamptz se comparan contra
 //   el inicio/fin de ese día en America/Lima.
 // - assigned_to es una lista separada por comas: un ticket cuenta para cada responsable.
-// - Los tickets diarios "Revisión técnica Status diario" SÍ cuentan: cada uno implica una revisión manual.
+// - Los tickets diarios "Revisión técnica Status diario" SÍ cuentan como creados y resueltos (cada uno
+//   implica una revisión manual), pero NO entran al tiempo de resolución.
 
 const TZ = 'America/Lima';
 const UNASSIGNED_LABEL = 'Sin asignar';
@@ -65,7 +67,7 @@ function ticketsByPerson(f) {
     sql: `
       SELECT * FROM (
         SELECT t.id, t.store_id, ${STATUS} AS status, UPPER(COALESCE(t.priority, 'MEDIUM')) AS priority,
-               t.created_at, t.in_progress_at, t.closed_at, COALESCE(n.nombre, '${UNASSIGNED_LABEL}') AS responsable
+               t.created_at, t.in_progress_at, t.closed_at, ${IS_AUTO} AS automatico, COALESCE(n.nombre, '${UNASSIGNED_LABEL}') AS responsable
         FROM tickets t
         LEFT JOIN LATERAL (${NAMES_OF('t')}) n ON true
         WHERE true${a.sql}
@@ -74,27 +76,21 @@ function ticketsByPerson(f) {
   };
 }
 
-// Tiempo de resolución = horas hábiles desde que el ticket pasa a IN_PROGRESS (in_progress_at) hasta
-// closed_at. OPEN solo significa creado. Los resueltos que nunca pasaron por En progreso no tienen
-// tiempo medible: cuentan como resueltos y se reportan como sin_inicio.
-// Horario laboral: lunes a viernes de 9:00 a 19:00 en hora de Lima (no descuenta feriados).
-// Horas hábiles entre dos timestamptz: por cada día laboral se suma el tramo que cae dentro
-// de 9:00-19:00. Lima no tiene horario de verano, así que cada día dura igual.
-const WORK_START = '09:00';
-const WORK_END = '19:00';
-const WORK_HOURS_PER_DAY = 10;
-// Tickets que pasan de 3 días hábiles (30 h) no entran al promedio ni a la mediana de resolución:
-// son desarrollos cotizados, reabiertos, etc. Se siguen contando como resueltos y se reportan aparte.
-const LONG_TICKET_DAYS = 3;
-const LONG_TICKET_HOURS = LONG_TICKET_DAYS * WORK_HOURS_PER_DAY;
-const businessHours = (start, end) => `(
-  SELECT COALESCE(SUM(GREATEST(0, EXTRACT(EPOCH FROM (
-    LEAST((${end}) AT TIME ZONE '${TZ}', g.d::date + time '${WORK_END}')
-    - GREATEST((${start}) AT TIME ZONE '${TZ}', g.d::date + time '${WORK_START}')
-  )))), 0) / 3600
-  FROM generate_series(((${start}) AT TIME ZONE '${TZ}')::date, ((${end}) AT TIME ZONE '${TZ}')::date, interval '1 day') AS g(d)
-  WHERE EXTRACT(ISODOW FROM g.d) < 6
-)`;
+// Tiempo de resolución = horas corridas (24/7, incluye noches y fines de semana) desde que el ticket
+// pasa a IN_PROGRESS (in_progress_at) hasta closed_at. OPEN solo significa creado.
+// - Los resueltos que nunca pasaron por En progreso no tienen tiempo medible (sin_inicio).
+// - Los automáticos no entran al tiempo: los diarios del bot y los que no tienen responsable ("Enova Team").
+// - Los de más de 3 días (72 h) tampoco: son desarrollos cotizados, reabiertos, etc. (largos).
+// Todos ellos se siguen contando como resueltos.
+const LONG_TICKET_HOURS = 3 * 24;
+const IS_AUTO = `(t.name IS NOT DISTINCT FROM '${DAILY_TICKET_NAME}' OR NOT EXISTS (${NAMES_OF('t')}))`;
+const elapsedHours = (start, end) => `GREATEST(0, EXTRACT(EPOCH FROM (${end} - ${start})) / 3600.0)`;
+// Columnas de tiempo comunes al resumen y al detalle por responsable (sobre horas, automatico)
+const TIME_COLUMNS = `
+      AVG(horas) FILTER (WHERE horas <= ${LONG_TICKET_HOURS}) AS horas_promedio,
+      COUNT(*) FILTER (WHERE horas <= ${LONG_TICKET_HOURS})::int AS medidos,
+      COUNT(*) FILTER (WHERE horas > ${LONG_TICKET_HOURS})::int AS largos,
+      COUNT(*) FILTER (WHERE resuelto AND NOT automatico AND horas IS NULL)::int AS sin_inicio`;
 
 const rowsOf = (r) => (r && Array.isArray(r.rows) ? r.rows : []);
 const num = (v) => (v === null || v === undefined ? null : Number(v));
@@ -107,13 +103,11 @@ async function getResolved(f) {
     SELECT responsable,
            COUNT(*)::int AS resueltos,
            SUM(CASE WHEN status = 'CLOSED' THEN 1 ELSE 0 END)::int AS cerrados,
-           AVG(horas) FILTER (WHERE horas <= ${LONG_TICKET_HOURS}) AS horas_promedio,
-           percentile_cont(0.5) WITHIN GROUP (ORDER BY horas) FILTER (WHERE horas <= ${LONG_TICKET_HOURS}) AS horas_mediana,
-           COUNT(*) FILTER (WHERE horas > ${LONG_TICKET_HOURS})::int AS largos,
-           COUNT(*) FILTER (WHERE horas IS NULL)::int AS sin_inicio
+           percentile_cont(0.5) WITHIN GROUP (ORDER BY horas) FILTER (WHERE horas <= ${LONG_TICKET_HOURS}) AS horas_mediana,${TIME_COLUMNS}
     FROM (
-      SELECT tp.responsable, tp.status,
-             CASE WHEN tp.in_progress_at IS NOT NULL THEN ${businessHours('tp.in_progress_at', 'tp.closed_at')} END AS horas
+      SELECT tp.responsable, tp.status, tp.automatico, true AS resuelto,
+             CASE WHEN NOT tp.automatico AND tp.in_progress_at IS NOT NULL
+                  THEN ${elapsedHours('tp.in_progress_at', 'tp.closed_at')} END AS horas
       FROM (${tp.sql}) tp
       WHERE tp.status IN ${DONE} AND tp.closed_at IS NOT NULL AND ${inRange('tp.closed_at')}
     ) r
@@ -125,6 +119,7 @@ async function getResolved(f) {
     cerrados: num(x.cerrados),
     horas_promedio: round1(x.horas_promedio),
     horas_mediana: round1(x.horas_mediana),
+    medidos: num(x.medidos) || 0,
     largos: num(x.largos) || 0,
     sin_inicio: num(x.sin_inicio) || 0
   }));
@@ -256,23 +251,20 @@ async function getActivity(f) {
 // Totales del período (cada ticket una vez, aunque tenga varios responsables)
 async function getSummary(f) {
   const a = assigneeClause(f);
-  // resuelto = cerrado en el período; horas = horas hábiles de En progreso a cierre (NULL si nunca pasó por En progreso)
+  // resuelto = cerrado en el período; horas = de En progreso a cierre (NULL si es automático o nunca pasó por En progreso)
   const r = await db.raw(`
     WITH base AS (
-      SELECT t.created_at, ${STATUS} AS st, x.resuelto,
-             CASE WHEN x.resuelto AND t.in_progress_at IS NOT NULL
-                  THEN ${businessHours('t.in_progress_at', 't.closed_at')} END AS horas
+      SELECT t.created_at, ${STATUS} AS st, x.resuelto, x.automatico,
+             CASE WHEN x.resuelto AND NOT x.automatico AND t.in_progress_at IS NOT NULL
+                  THEN ${elapsedHours('t.in_progress_at', 't.closed_at')} END AS horas
       FROM tickets t
-      CROSS JOIN LATERAL (SELECT (${STATUS} IN ${DONE} AND t.closed_at IS NOT NULL AND ${inRange('t.closed_at')}) AS resuelto) x
+      CROSS JOIN LATERAL (SELECT (${STATUS} IN ${DONE} AND t.closed_at IS NOT NULL AND ${inRange('t.closed_at')}) AS resuelto, ${IS_AUTO} AS automatico) x
       WHERE true${a.sql}
     )
     SELECT
       SUM(CASE WHEN ${inRange('created_at')} THEN 1 ELSE 0 END)::int AS creados,
       COUNT(*) FILTER (WHERE resuelto)::int AS resueltos,
-      SUM(CASE WHEN st NOT IN ${DONE} THEN 1 ELSE 0 END)::int AS pendientes,
-      AVG(horas) FILTER (WHERE horas <= ${LONG_TICKET_HOURS}) AS horas_promedio,
-      COUNT(*) FILTER (WHERE horas > ${LONG_TICKET_HOURS})::int AS largos,
-      COUNT(*) FILTER (WHERE resuelto AND horas IS NULL)::int AS sin_inicio
+      SUM(CASE WHEN st NOT IN ${DONE} THEN 1 ELSE 0 END)::int AS pendientes,${TIME_COLUMNS}
     FROM base`,
   [...rangeBindings(f), ...a.bindings, ...rangeBindings(f)]);
   const x = rowsOf(r)[0] || {};
@@ -281,6 +273,7 @@ async function getSummary(f) {
     resueltos: num(x.resueltos) || 0,
     pendientes: num(x.pendientes) || 0,
     horas_promedio: round1(x.horas_promedio),
+    medidos: num(x.medidos) || 0,
     largos: num(x.largos) || 0,
     sin_inicio: num(x.sin_inicio) || 0
   };
@@ -309,7 +302,7 @@ async function getReport(query) {
     optional(getActivity, f, warnings, 'Actividad (audit_logs)')
   ]);
   return {
-    horario: { dias: 'lunes a viernes', desde: WORK_START, hasta: WORK_END, horas_por_dia: WORK_HOURS_PER_DAY, max_horas_promedio: LONG_TICKET_HOURS },
+    tiempo: { tipo: 'corrido', incluye_automaticos: false, max_horas_promedio: LONG_TICKET_HOURS },
     filtros: { from: f.from, to: f.to, dias: f.days, assignee: f.assignee, excluir_enova_team: f.excludeTeam, zona_horaria: TZ },
     resumen, resueltos, carga, tiendas, tendencia, revisiones, actividad, warnings
   };

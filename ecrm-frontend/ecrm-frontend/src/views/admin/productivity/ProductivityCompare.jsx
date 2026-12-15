@@ -362,7 +362,7 @@ export default function ProductivityCompare({ people }) {
             <div style={{ fontSize: '12px', color: '#555', alignSelf: 'center' }}>
               {data.filtros.assignee ? <>Responsable: <strong>{displayName(data.filtros.assignee)}</strong><br /></> : 'Todo el equipo'}
               {data.filtros.excluir_enova_team ? <><br />Sin {UNASSIGNED_DISPLAY}</> : null}
-              <br />Tiempos en horas hábiles (L-V 9:00-19:00 Lima).
+              <br />Tiempos en horas corridas, sin automáticos.
             </div>
           </div>
 
@@ -410,7 +410,7 @@ export default function ProductivityCompare({ people }) {
           </Section>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: '20px' }}>
-            <Section title="Por responsable" hint="Resueltos y tiempo promedio (h hábiles, sin tickets de más de 3 días). Un ticket con varios responsables cuenta para cada uno.">
+            <Section title="Por responsable" hint="Resueltos y tiempo promedio (horas corridas, sin automáticos ni tickets de más de 3 días). Un ticket con varios responsables cuenta para cada uno.">
               <Table
                 columns={[
                   { key: 'responsable', label: 'Responsable', render: (r) => displayName(r.responsable) },
