@@ -2,6 +2,7 @@ import React from 'react';
 import SmallAnalogOdometer from './SmallAnalogOdometer';
 import handleCopyEmailTemplate from './copyEmailTemplate';
 import { statuses, priorities } from './ticketConstants';
+import MaintenanceBanner from '../../../components/MaintenanceBanner';
 
 const filterStyle = (active) => ({
   padding: '0 10px', height: '34px', maxWidth: '220px', fontSize: '12px', fontWeight: 'bold', cursor: 'pointer',
@@ -41,6 +42,8 @@ const TicketsToolbar = ({
         <button onClick={onNewTicket} className="crm-btn-black">Nuevo Ticket</button>
       </div>
     </div>
+
+    <MaintenanceBanner />
 
     <div className="tt-switches" style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'flex-end', borderBottom: '2px solid #e5e7eb', paddingBottom: '16px', flexWrap: 'wrap', gap: '16px' }}>
 

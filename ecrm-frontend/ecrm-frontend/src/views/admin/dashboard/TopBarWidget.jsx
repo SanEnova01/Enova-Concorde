@@ -1,28 +1,24 @@
 import React, { useState, useEffect } from 'react';
+import { useLimaWeather, describeWeather } from '../../../utils/limaWeather';
 
 // 🌟 SUBCOMPONENTE: Zonas Horarias, Fecha y Clima Local
 const TopBarWidget = () => {
   const [time, setTime] = useState(new Date());
-  const [weather, setWeather] = useState({ temp: '--', status: 'Cargando...' });
 
   useEffect(() => {
     // El reloj muestra horas y minutos: basta con actualizar cada 10 s, y no con la pestaña oculta
     const timer = setInterval(() => { if (!document.hidden) setTime(new Date()); }, 10000);
-    
-    fetch('https://api.open-meteo.com/v1/forecast?latitude=-12.0432&longitude=-77.0282&current_weather=true')
-      .then(res => res.json())
-      .then(data => {
-        if (data && data.current_weather) {
-          setWeather({
-            temp: data.current_weather.temperature,
-            status: 'Despejado'
-          });
-        }
-      })
-      .catch(() => setWeather({ temp: '--', status: 'Offline' }));
 
     return () => clearInterval(timer);
   }, []);
+
+  const live = useLimaWeather();
+  const desc = live && !live.error ? describeWeather(live.code) : null;
+  const weather = {
+    temp: desc ? live.temp : '--',
+    status: live?.error ? 'Offline' : desc ? desc.label : 'Cargando...',
+    color: !desc ? '#888888' : desc.kind === 'clear' ? '#16a34a' : desc.kind === 'rain' || desc.kind === 'storm' ? '#2563eb' : '#6b7280'
+  };
 
   const dateString = time.toLocaleDateString('es-PE', { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase();
 
@@ -64,7 +60,7 @@ const TopBarWidget = () => {
         <span style={{ fontSize: '9px', fontWeight: '900', color: '#666666', letterSpacing: '0.5px' }}>LIMA, PE</span><br/>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <span style={{ fontSize: '13px', fontWeight: 'bold', color: '#111111' }}>{weather.temp}°C</span>
-          <span style={{ fontSize: '10px', color: '#16a34a', fontWeight: 'bold', marginLeft: '6px' }}>● {weather.status}</span>
+          <span style={{ fontSize: '10px', color: weather.color, fontWeight: 'bold', marginLeft: '6px' }}>● {weather.status}</span>
         </div>
       </div>
     </div>

@@ -11,6 +11,7 @@ import ClientLogo from './dashboard/ClientLogo';
 import AnalyzerStatusWidget from './dashboard/AnalyzerStatusWidget';
 import TopBarWidget from './dashboard/TopBarWidget';
 import MyTicketsWidget from './dashboard/MyTicketsWidget';
+import CockpitSky from './dashboard/CockpitSky';
 import StoreMonitorWidget from './dashboard/StoreMonitorWidget';
 
 function AdminDashboard() {
@@ -230,7 +231,8 @@ const [isMatrixMode, setIsMatrixMode] = useState(false);
       <div style={{ opacity: isMatrixMode ? 0 : 1, transition: 'opacity 0.2s', pointerEvents: isMatrixMode ? 'none' : 'auto' }}>
         
         {/* 🌟 ENCABEZADO SIMÉTRICO CON CARD GRIS CLARO DE IA + WIDGETS */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'stretch', borderBottom: '1px solid #e5e5e5', paddingBottom: '16px', marginBottom: '28px', flexWrap: 'wrap', gap: '16px' }}>
+        <div className="cockpit-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'stretch', padding: '22px 26px', marginBottom: '28px', flexWrap: 'wrap', gap: '16px' }}>
+          <CockpitSky />
           
           {/* TARJETA DE IA - ESTILO GRIS CLARO Y MISMA ALTURA/DISENO QUE LOS WIDGETS */}
           <div className="dash-ai-card" style={{ 
