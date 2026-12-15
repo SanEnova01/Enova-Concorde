@@ -26,17 +26,17 @@ async function withApi(rows, fn) {
     return { status: res.status, body: await res.json() };
   };
   try {
-    await fn({ db, call, setRole: (r) => { role = r; }, hoy: control.limaToday(), SettingsService });
+    await fn({ db, call, setRole: (r) => { role = r; }, hoy: control.limaToday(), addDays: control.addDays, SettingsService });
   } finally { server.close(); }
 }
 
 test('Día de Mantenimiento: el super admin lo prende y apaga; todos lo leen', async () => {
   await withApi([], async ({ call, setRole, hoy }) => {
-    assert.deepStrictEqual((await call('GET', '/control/status')).body.data.maintenance, { active: false, date: null, updated_by: null });
+    assert.deepStrictEqual((await call('GET', '/control/status')).body.data.maintenance, { active: false, until: null, updated_by: null });
 
     const on = await call('PUT', '/control/maintenance', { active: true });
     assert.strictEqual(on.status, 200);
-    assert.deepStrictEqual(on.body.data.maintenance, { active: true, date: hoy, updated_by: 'jefe@enova' });
+    assert.deepStrictEqual(on.body.data.maintenance, { active: true, until: hoy, updated_by: 'jefe@enova' });
 
     setRole('admin');
     assert.strictEqual((await call('GET', '/control/status')).body.data.maintenance.active, true);
@@ -45,6 +45,19 @@ test('Día de Mantenimiento: el super admin lo prende y apaga; todos lo leen', a
     setRole('super admin');
     assert.strictEqual((await call('PUT', '/control/maintenance', { active: 'si' })).status, 400);
     assert.strictEqual((await call('PUT', '/control/maintenance', { active: false })).body.data.maintenance.active, false);
+  });
+});
+
+test('Día de Mantenimiento: fecha límite elegida, sigue activo hasta ese día y se valida', async () => {
+  await withApi([], async ({ call, hoy, addDays }) => {
+    const until = addDays(hoy, 3);
+    const on = await call('PUT', '/control/maintenance', { active: true, until });
+    assert.deepStrictEqual(on.body.data.maintenance.until, until);
+    assert.strictEqual((await call('GET', '/control/status')).body.data.maintenance.active, true);
+
+    assert.match((await call('PUT', '/control/maintenance', { active: true, until: addDays(hoy, -1) })).body.error, /anterior a hoy/);
+    assert.match((await call('PUT', '/control/maintenance', { active: true, until: addDays(hoy, 40) })).body.error, /máximo 31/);
+    assert.match((await call('PUT', '/control/maintenance', { active: true, until: '15/12/2026' })).body.error, /AAAA-MM-DD/);
   });
 });
 

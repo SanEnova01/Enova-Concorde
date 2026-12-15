@@ -80,7 +80,7 @@ function SettingControl({ setting, disabled, onSave }) {
   return null;
 }
 
-function SettingsView() {
+function SettingsView({ embedded = false }) {
   const [settings, setSettings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [savingKey, setSavingKey] = useState(null);
@@ -122,12 +122,18 @@ function SettingsView() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      <div>
-        <h1 className="crm-main-title" style={{ margin: 0, border: 'none' }}>Configuración</h1>
-        <p style={{ margin: '6px 0 0', color: '#666', fontSize: '13px' }}>
-          Funciones del sistema. Solo visible para super admin. Cada cambio queda registrado en la auditoría.
+      {embedded ? (
+        <p style={{ margin: 0, color: '#666', fontSize: '13px' }}>
+          Funciones del sistema. Cada cambio queda registrado en la auditoría.
         </p>
-      </div>
+      ) : (
+        <div>
+          <h1 className="crm-main-title" style={{ margin: 0, border: 'none' }}>Configuración</h1>
+          <p style={{ margin: '6px 0 0', color: '#666', fontSize: '13px' }}>
+            Funciones del sistema. Solo visible para super admin. Cada cambio queda registrado en la auditoría.
+          </p>
+        </div>
+      )}
 
       {loading && <div className="crm-card-paper">Cargando…</div>}
       {error && <div className="crm-card-paper" style={{ color: '#dc2626' }}>{error}</div>}

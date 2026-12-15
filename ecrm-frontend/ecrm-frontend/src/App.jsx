@@ -11,8 +11,7 @@ const TotalTickets = lazy(() => import('./views/admin/TotalTickets'));
 const TicketDetail = lazy(() => import('./views/admin/TicketDetail'));
 const MetricsPage = lazy(() => import('./views/admin/MetricsPage'));
 const UsersManagement = lazy(() => import('./views/admin/UsersManagement'));
-const SettingsView = lazy(() => import('./views/admin/SettingsView'));
-const ControlPanel = lazy(() => import('./views/admin/ControlPanel'));
+const SettingsModal = lazy(() => import('./views/admin/SettingsModal'));
 const KnowledgeBase = lazy(() => import('./views/admin/KnowledgeBase'));
 const ManualReviewForm = lazy(() => import('./views/admin/ManualReviewForm'));
 // Vista de Tickets para el Cliente
@@ -46,6 +45,7 @@ function AdminLayout({ children }) {
   
   const [hasCoopPilot, setHasCoopPilot] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false); 
+  const [showSettings, setShowSettings] = useState(false);
   
   const [expandedMenus, setExpandedMenus] = useState({ concorde_tools: false, enova_tools: false });
 
@@ -132,8 +132,8 @@ function AdminLayout({ children }) {
 
     { path: '/client/knowledge', label: 'Base de Conocimiento IA', allowed: (userRole === 'client' && hasCoopPilot) ? ['client'] : [] },
     { path: '/admin/usuarios', label: 'Gestionar Usuarios', allowed: ['super admin'] },
-    { path: '/admin/panel', label: 'Panel de Control', allowed: ['super admin'] },
-    { path: '/admin/configuracion', label: 'Configuración', allowed: ['super admin'] }
+    // Abre el modal de Configuración (Panel de Control + Ajustes), no es una página
+    { action: 'settings', label: 'Configuración', allowed: ['super admin'] }
   ];
   
   const visibleNavItems = allNavItems.filter(item => item.allowed.includes(userRole));
@@ -288,6 +288,18 @@ function AdminLayout({ children }) {
 
           <nav className="crm-nav-container" style={{ paddingTop: 0 }}>
             {visibleNavItems.map(item => {
+              if (item.action === 'settings') {
+                return (
+                  <button
+                    key="settings" type="button"
+                    className={showSettings ? 'crm-link-active' : 'crm-link-inactive'}
+                    onClick={() => { setIsMobileMenuOpen(false); setShowSettings(true); }}
+                    style={{ width: '100%', textAlign: 'left', font: 'inherit', cursor: 'pointer', background: showSettings ? undefined : 'transparent', border: showSettings ? undefined : 'none' }}
+                  >
+                    {item.label}
+                  </button>
+                );
+              }
               if (item.subItems) {
                 const isExpanded = expandedMenus[item.id];
                 const isAnyChildActive = item.subItems.some(sub => location.pathname === sub.path);
@@ -376,6 +388,12 @@ function AdminLayout({ children }) {
         </div>
       </div>
       
+      {showSettings && userRole === 'super admin' && (
+        <Suspense fallback={null}>
+          <SettingsModal onClose={() => setShowSettings(false)} />
+        </Suspense>
+      )}
+
       <div className="crm-main-content">
         {children}
       </div>
@@ -494,16 +512,9 @@ function App() {
           </ProtectedRoute>
         } />
 
-        <Route path="/admin/panel" element={
-          <ProtectedRoute allowedRoles={['super admin']}>
-            <AdminLayout><ControlPanel /></AdminLayout>
-          </ProtectedRoute>
-        } />
-        <Route path="/admin/configuracion" element={
-          <ProtectedRoute allowedRoles={['super admin']}>
-            <AdminLayout><SettingsView /></AdminLayout>
-          </ProtectedRoute>
-        } />
+        {/* Configuración ahora es un modal (menú lateral); los enlaces viejos vuelven a Inicio */}
+        <Route path="/admin/configuracion" element={<Navigate to="/admin" replace />} />
+        <Route path="/admin/panel" element={<Navigate to="/admin" replace />} />
 
         <Route path="/performance-radar" element={<PublicAuditForm />} />
         <Route path="/reporte/:id" element={<PublicAuditReport />} />

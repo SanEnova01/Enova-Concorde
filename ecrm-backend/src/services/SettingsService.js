@@ -85,7 +85,7 @@ const DEFINITIONS = {
   maintenance_day: {
     type: 'date', default: '', group: 'Panel de Control', panel: true,
     label: 'Día de Mantenimiento',
-    description: 'Fecha (hora de Lima) en que está activo el Día de Mantenimiento. Vacío = apagado; deja de valer al cambiar el día.'
+    description: 'Fecha límite (inclusive, hora de Lima) del Día de Mantenimiento. Vacío = apagado; se apaga solo al pasar esa fecha.'
   }
 };
 

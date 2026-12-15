@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 // 🌟 SUBCOMPONENTE: Mis Tickets Asignados (Estilo Windows 95/99 adaptado al theme)
 // Día de Mantenimiento (se prende en el Panel de Control): el recuadro queda tachado con una X
 // y un cartel amarillo y negro. Es solo visual: el cartel no bloquea clics y los tickets se siguen abriendo.
-const MaintenanceOverlay = () => (
+const MaintenanceOverlay = ({ until }) => (
   <div role="status" aria-label="Día de Mantenimiento" style={{
     position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 2,
     display: 'flex', alignItems: 'center', justifyContent: 'center'
@@ -24,6 +24,11 @@ const MaintenanceOverlay = () => (
         color: '#111', fontWeight: 900, fontSize: '20px', letterSpacing: '1px', lineHeight: 1.15
       }}>
         🛠️ DÍA DE MANTENIMIENTO
+        {until && (
+          <div style={{ fontSize: '12px', letterSpacing: 0, marginTop: '6px' }}>
+            Hasta el {until.split('-').reverse().join('/')}
+          </div>
+        )}
       </div>
     </div>
   </div>
@@ -72,7 +77,7 @@ const MyTicketsWidget = ({ myTickets, navigate, maintenance }) => {
       {/* Contenido */}
       <div style={{ padding: '8px', backgroundColor: '#ffffff', border: '1px solid', borderColor: '#888 #fff #fff #888', minHeight: '220px', position: 'relative', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
         
-        {maintenanceOn && <MaintenanceOverlay />}
+        {maintenanceOn && <MaintenanceOverlay until={maintenance.until} />}
         <div className={maintenanceOn ? 'mt-dimmed' : undefined} style={{ display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between' }}>
         {myTickets.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '40px 0', fontSize: '12px', color: '#666' }}>
