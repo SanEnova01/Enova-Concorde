@@ -12,6 +12,7 @@ const TicketDetail = lazy(() => import('./views/admin/TicketDetail'));
 const MetricsPage = lazy(() => import('./views/admin/MetricsPage'));
 const UsersManagement = lazy(() => import('./views/admin/UsersManagement'));
 const SettingsView = lazy(() => import('./views/admin/SettingsView'));
+const ControlPanel = lazy(() => import('./views/admin/ControlPanel'));
 const KnowledgeBase = lazy(() => import('./views/admin/KnowledgeBase'));
 const ManualReviewForm = lazy(() => import('./views/admin/ManualReviewForm'));
 // Vista de Tickets para el Cliente
@@ -131,6 +132,7 @@ function AdminLayout({ children }) {
 
     { path: '/client/knowledge', label: 'Base de Conocimiento IA', allowed: (userRole === 'client' && hasCoopPilot) ? ['client'] : [] },
     { path: '/admin/usuarios', label: 'Gestionar Usuarios', allowed: ['super admin'] },
+    { path: '/admin/panel', label: 'Panel de Control', allowed: ['super admin'] },
     { path: '/admin/configuracion', label: 'Configuración', allowed: ['super admin'] }
   ];
   
@@ -492,6 +494,11 @@ function App() {
           </ProtectedRoute>
         } />
 
+        <Route path="/admin/panel" element={
+          <ProtectedRoute allowedRoles={['super admin']}>
+            <AdminLayout><ControlPanel /></AdminLayout>
+          </ProtectedRoute>
+        } />
         <Route path="/admin/configuracion" element={
           <ProtectedRoute allowedRoles={['super admin']}>
             <AdminLayout><SettingsView /></AdminLayout>

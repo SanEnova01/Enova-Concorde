@@ -128,6 +128,7 @@ app.use('/api/knowledge', verificarToken, require('./routes/knowledge'));
 app.use('/api/ai', verificarToken, require('./routes/ai'));
 app.use('/api/settings', verificarToken, requireSuperAdmin, require('./routes/settings'));
 app.use('/api/pet', verificarToken, requireStaff, require('./routes/pet'));
+app.use('/api/control', verificarToken, requireStaff, require('./routes/control'));
 app.use('/api/productivity', verificarToken, requireStaff, require('./routes/productivity'));
 
 // Estado de plataformas externas → routes/external.js

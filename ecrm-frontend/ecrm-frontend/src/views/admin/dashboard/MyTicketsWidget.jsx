@@ -1,7 +1,25 @@
 import React, { useState } from 'react';
 
 // 🌟 SUBCOMPONENTE: Mis Tickets Asignados (Estilo Windows 95/99 adaptado al theme)
-const MyTicketsWidget = ({ myTickets, navigate }) => {
+// Día de Mantenimiento (se prende en el Panel de Control): para el equipo los tickets pasan a
+// segundo plano. Es solo visual: se siguen viendo y abriendo; el super admin solo ve un aviso.
+const MaintenanceNotice = () => (
+  <div role="status" style={{
+    border: '2px solid #111', marginBottom: '10px',
+    background: 'repeating-linear-gradient(45deg, #FFD700 0 14px, #111 14px 28px)', padding: '6px'
+  }}>
+    <div style={{ backgroundColor: '#fff', border: '2px solid #111', padding: '14px 10px', textAlign: 'center' }}>
+      <div style={{ fontSize: '18px', fontWeight: 900, letterSpacing: '1px' }}>🛠️ DÍA DE MANTENIMIENTO</div>
+      <div style={{ fontSize: '11px', marginTop: '6px', color: '#333' }}>
+        Hoy toca el reporte y mantenimiento quincenal de las webs. Los tickets pasan a segundo plano.
+      </div>
+    </div>
+  </div>
+);
+
+const MyTicketsWidget = ({ myTickets, navigate, maintenance, isSuperAdmin }) => {
+  const maintenanceOn = !!maintenance?.active;
+  const dimTickets = maintenanceOn && !isSuperAdmin;
   const [page, setPage] = useState(1);
   const itemsPerPage = 4;
   const totalPages = Math.ceil(myTickets.length / itemsPerPage) || 1;
@@ -43,6 +61,13 @@ const MyTicketsWidget = ({ myTickets, navigate }) => {
       {/* Contenido */}
       <div style={{ padding: '8px', backgroundColor: '#ffffff', border: '1px solid', borderColor: '#888 #fff #fff #888', minHeight: '220px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
         
+        {dimTickets && <MaintenanceNotice />}
+        {maintenanceOn && isSuperAdmin && (
+          <div style={{ fontSize: '10px', fontWeight: 'bold', backgroundColor: '#FFD700', border: '1px solid #111', padding: '3px 6px', marginBottom: '8px' }}>
+            🛠️ Día de Mantenimiento activo: el equipo ve este recuadro en segundo plano.
+          </div>
+        )}
+        <div className={dimTickets ? 'mt-dimmed' : undefined} style={{ display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between' }}>
         {myTickets.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '40px 0', fontSize: '12px', color: '#666' }}>
             No hay tickets pendientes asignados a ti.
@@ -77,6 +102,7 @@ const MyTicketsWidget = ({ myTickets, navigate }) => {
             <button disabled={page === totalPages} onClick={() => setPage(p => Math.min(p + 1, totalPages))} style={{ backgroundColor: '#e5e5e5', border: '1px solid', borderColor: '#fff #666 #666 #fff', padding: '2px 8px', cursor: page === totalPages ? 'not-allowed' : 'pointer' }}>Sig &gt;</button>
           </div>
         )}
+        </div>
       </div>
     </div>
   );

@@ -557,3 +557,6 @@ body {
 #document-to-print .bg-g { background-color: #10b981 !important; color: #000 !important; }
 #document-to-print .bg-y { background-color: #f59e0b !important; color: #000 !important; }
 #document-to-print .bg-r { background-color: #ef4444 !important; color: #fff !important; }
+/* Día de Mantenimiento: tickets asignados en segundo plano (siguen visibles y usables) */
+.mt-dimmed { opacity: 0.4; filter: grayscale(1); transition: opacity .2s, filter .2s; }
+.mt-dimmed:hover, .mt-dimmed:focus-within { opacity: 1; filter: none; }

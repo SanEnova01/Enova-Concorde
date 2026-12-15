@@ -34,7 +34,8 @@ const [aiBanner, setAiBanner] = useState({
 
   // 🌟 NUEVOS ESTADOS PARA LOS TICKETS Y TIENDAS ASIGNADAS
   const [currentUser, setCurrentUser] = useState('');
-  const [, setUserRole] = useState(''); 
+  const [userRole, setUserRole] = useState(''); 
+  const [maintenance, setMaintenance] = useState(null); // Día de Mantenimiento (Panel de Control)
   const [myTickets, setMyTickets] = useState([]);
   const [showMyStoresOnly, setShowMyStoresOnly] = useState(false); // 🌟 Filtro de Mis Tiendas
 
@@ -88,6 +89,10 @@ const [isMatrixMode, setIsMatrixMode] = useState(false);
             const fetchData = async () => {
               try {
                 // Conteos calculados en la base de datos (antes se descargaban todos los tickets)
+                // El estado del Panel de Control no debe tumbar el resto del Inicio si falla
+                crmApi.get('/control/status')
+                  .then(res => setMaintenance(res.data?.data?.maintenance || null))
+                  .catch(() => {});
                 const [statsRes, clientsRes] = await Promise.all([
                   crmApi.get('/tickets/stats'),
                   crmApi.get('/stores')
@@ -425,7 +430,7 @@ const [isMatrixMode, setIsMatrixMode] = useState(false);
         <div className="dash-side" style={{ flex: '1 1 300px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           
           {/* 🌟 NUEVO WIDGET W95 */}
-          <MyTicketsWidget myTickets={myTickets} navigate={navigate} />
+          <MyTicketsWidget myTickets={myTickets} navigate={navigate} maintenance={maintenance} isSuperAdmin={userRole === 'super admin'} />
 
           {/* 🌟 NUEVO MONITOR DE MÓDULOS W95 (VISIBLE PARA TODOS) */}
           <StoreMonitorWidget 

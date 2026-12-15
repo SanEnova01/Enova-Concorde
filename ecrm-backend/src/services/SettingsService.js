@@ -79,6 +79,13 @@ const DEFINITIONS = {
     type: 'boolean', default: true, group: 'Mascota Concorde',
     label: 'Acción: chatear con la mascota',
     description: 'Muestra la pestaña "Hablar" para hacerle preguntas sobre Concorde.'
+  },
+
+  // ---------- Panel de Control (botones, no salen en Configuración) ----------
+  maintenance_day: {
+    type: 'date', default: '', group: 'Panel de Control', panel: true,
+    label: 'Día de Mantenimiento',
+    description: 'Fecha (hora de Lima) en que está activo el Día de Mantenimiento. Vacío = apagado; deja de valer al cambiar el día.'
   }
 };
 
@@ -115,6 +122,8 @@ async function loadStored() {
   return cache;
 }
 
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
 function coerce(def, value) {
   // jsonb normalmente llega ya convertido; si llega como texto JSON ("\"abc\""), se decodifica
   if (typeof value === 'string' && value.startsWith('"')) {
@@ -127,6 +136,7 @@ function coerce(def, value) {
   }
   if (def.type === 'select') return def.options.some((o) => o.value === value) ? value : def.default;
   if (def.type === 'text') return typeof value === 'string' ? value : def.default;
+  if (def.type === 'date') return typeof value === 'string' && DATE_RE.test(value) ? value : def.default;
   return value;
 }
 
@@ -153,6 +163,10 @@ function validate(def, value) {
     if (value.length > max) throw new Error(`Máximo ${max} caracteres.`);
     return value.trim();
   }
+  if (def.type === 'date') {
+    if (value === '' || (typeof value === 'string' && DATE_RE.test(value))) return value;
+    throw new Error('La fecha debe tener el formato AAAA-MM-DD.');
+  }
   throw new Error('Tipo de ajuste no soportado.');
 }
 
@@ -171,7 +185,8 @@ async function get(key) {
 
 async function list() {
   const stored = await loadStored();
-  return Object.entries(DEFINITIONS).map(([key, def]) => ({
+  // Los ajustes del Panel de Control tienen su propia pantalla
+  return Object.entries(DEFINITIONS).filter(([, def]) => !def.panel).map(([key, def]) => ({
     key,
     type: def.type,
     group: def.group,
@@ -203,6 +218,14 @@ async function set(key, value, updatedBy) {
   return value;
 }
 
+// Valor y quién lo cambió por última vez
+async function getEntry(key) {
+  const value = await get(key);
+  let stored = null;
+  try { stored = (await loadStored())[key] || null; } catch (e) { /* get ya avisó */ }
+  return { value, updated_by: stored?.updated_by || null, updated_at: stored?.updated_at || null };
+}
+
 // Varios ajustes a la vez (ej. todos los que empiezan con "pet_")
 async function getByPrefix(prefix) {
   const out = {};
@@ -212,4 +235,4 @@ async function getByPrefix(prefix) {
   return out;
 }
 
-module.exports = { get, list, set, getByPrefix, DEFINITIONS };
+module.exports = { get, getEntry, list, set, getByPrefix, DEFINITIONS };
