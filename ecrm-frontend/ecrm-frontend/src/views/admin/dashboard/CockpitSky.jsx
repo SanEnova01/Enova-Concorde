@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useLimaWeather, describeWeather, limaHour } from '../../../utils/limaWeather';
 
-// Fondo del encabezado de Inicio: el cielo de Lima visto desde la cabina del Concorde.
-// El color sigue la hora de Perú y las nubes/lluvia el clima real (Open-Meteo).
+// Fondo superior de todas las páginas (AdminLayout): el cielo de Lima como desde la cabina del Concorde.
+// El color sigue la hora de Perú y las nubes/lluvia el clima real (Open-Meteo). Abajo se funde con el fondo.
 
 // Colores del cielo [arriba, horizonte] por tramo horario (hora decimal de Lima)
 const SKY = [
@@ -66,8 +66,11 @@ function CockpitSky() {
   const cloudCount = kind === 'clear' ? 1 : kind === 'partly' ? 3 : 5;
   const cloudTint = night ? '#3a4366' : overcast ? '#d9dde3' : '#ffffff';
 
+  // Cielo oscuro (noche, amanecer, atardecer): los títulos de página pasan a blanco
+  const dark = night || hour < 6.5 || hour >= 16.5;
+
   return (
-    <div className="cockpit-sky" aria-hidden="true">
+    <div className={`cockpit-sky${dark ? ' is-dark' : ''}`} aria-hidden="true">
       <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(180deg, ${band.top} 0%, ${band.bottom} 100%)`, transition: 'background 2s' }} />
 
       {night && !overcast && STARS.map((st, i) => (
@@ -91,18 +94,10 @@ function CockpitSky() {
       {(kind === 'rain' || kind === 'storm') && <div className="sky-rain" />}
       {kind === 'storm' && <div className="sky-flash" />}
 
-      {/* Marco de la cabina: tres parabrisas con parantes, como el Concorde */}
-      <svg className="cockpit-frame" viewBox="0 0 1000 100" preserveAspectRatio="none">
-        <path fillRule="evenodd" fill="#1b1e25" d="
-          M0,0 H1000 V100 H0 Z
-          M40,9 L326,9 L326,91 L14,91 Z
-          M338,6 L662,6 L662,94 L338,94 Z
-          M674,9 L960,9 L986,91 L674,91 Z" />
-        <path fill="none" stroke="#3a3f4b" strokeWidth="1.2" vectorEffect="non-scaling-stroke" d="
-          M40,9 L326,9 L326,91 L14,91 Z M338,6 L662,6 L662,94 L338,94 Z M674,9 L960,9 L986,91 L674,91 Z" />
-      </svg>
       {/* Reflejo del vidrio */}
-      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(115deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0) 35%)', pointerEvents: 'none' }} />
+      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(115deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 30%)' }} />
+      {/* Fundido con el fondo de la página */}
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%', background: 'linear-gradient(180deg, rgba(0,0,0,0) 0%, var(--kindle-paper-bg) 100%)' }} />
     </div>
   );
 }

@@ -32,6 +32,7 @@ import Login from './views/admin/Login';
 const ReportGenerator = lazy(() => import('./views/admin/ReportGenerator'));
 import ProtectedRoute from './components/ProtectedRoute';
 import crmApi from './api/crmApi';
+import CockpitSky from './views/admin/dashboard/CockpitSky';
 const ImageExtractorView = lazy(() => import('./views/admin/ImageExtractorView'));
 const ProductivityView = lazy(() => import('./views/admin/ProductivityView'));
 function AdminLayout({ children }) {
@@ -395,6 +396,7 @@ function AdminLayout({ children }) {
       )}
 
       <div className="crm-main-content">
+        <CockpitSky />
         {children}
       </div>
     </div>
