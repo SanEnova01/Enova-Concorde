@@ -20,7 +20,8 @@ const db = createFakeDb({
     { id: 5, serial_number: 'SOP-2026-0042', name: 'Checkout caído', status: 'OPEN', store_id: 'barker', description: 'Detalle [GMAIL_ID: abc123] del problema', created_at: '2026-11-10' },
     { id: 6, serial_number: 'SOP-2026-0043', name: 'Banner', status: 'CLOSED', store_id: 'barker', created_at: '2026-11-09' }
   ],
-  daily_metrics: []
+  daily_metrics: [],
+  knowledge_base: [{ id: 1, store_id: 'barker', category: 'Garantías', question: 'Plazo', answer: '30 días' }]
 });
 mockModule('config/db.js', db);
 
@@ -55,6 +56,14 @@ test('tickets_de_tienda: por defecto solo abiertos; alertas sin atender', async 
   assert.strictEqual(al.alertas_sin_atender[0].message, 'Servidor lento');
 });
 
+test('guías y base de conocimiento: Shopify, WooCommerce, Concorde y la tienda', async () => {
+  assert.match((await HANDLERS.guia_plataforma({ plataforma: 'shopify' })).guia, /Liquid/);
+  assert.match((await HANDLERS.guia_plataforma({ plataforma: 'woocommerce' })).guia, /wp-admin/);
+  assert.match((await HANDLERS.guia_concorde({ tema: 'correos' })).guia, /CONCORDE - TICKETS/);
+  assert.match((await HANDLERS.guia_concorde({ tema: 'otro' })).guia, /Temas disponibles/);
+  assert.deepStrictEqual((await HANDLERS.conocimiento_tienda({ tienda: 'Barker' })).conocimiento, [{ categoria: 'Garantías', tema: 'Plazo', contenido: '30 días' }]);
+});
+
 test('el texto de búsqueda no puede usar comodines SQL', () => {
   assert.strictEqual(clean('%_\\barker%'), 'barker');
   assert.strictEqual(clean('x'.repeat(200)).length, 60);
@@ -74,7 +83,7 @@ test('chat: la IA consulta la base con una herramienta y responde con el dato (q
         };
       }
       return {
-        content: [{ type: 'text', text: JSON.stringify({ reply: 'Los correos de Barker son ana@barker.pe y ops@barker.pe', mood: 'talking', action: 'none' }) }],
+        content: [{ type: 'text', text: JSON.stringify({ reply: 'Los correos de Barker son ana@barker.pe y ops@barker.pe', mood: 'talking' }) }],
         finishReason: { unified: 'stop', raw: 'stop' }, usage, warnings: []
       };
     }
@@ -85,7 +94,7 @@ test('chat: la IA consulta la base con una herramienta y responde con el dato (q
   assert.match(r.reply, /ana@barker\.pe/);
   assert.deepStrictEqual(r.consultas, ['buscar_tienda']);
   await new Promise((res) => setImmediate(res));
-  const audit = db.tables.audit_logs.find((a) => a.action === 'MASCOTA_CONSULTA');
+  const audit = db.tables.audit_logs.find((a) => a.action === 'MACH2_CONSULTA');
   assert.ok(audit, 'la consulta debe quedar en audit_logs');
   assert.match(audit.details, /buscar_tienda/);
   assert.strictEqual(audit.user_email, 'ana@enova');

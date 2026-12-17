@@ -13,21 +13,21 @@ const DEFINITIONS = {
     description: 'Si el bot o PageSpeed fallan, la auditoría se completa con valores estimados. Si lo desactivas, la auditoría se detiene y muestra qué falló, sin inventar datos.'
   },
 
-  // ---------- Mascota Concorde (dashboard) ----------
+  // ---------- M.A.C.H.2, el asistente (dashboard) ----------
   pet_enabled: {
-    type: 'boolean', default: true, group: 'Mascota Concorde',
-    label: 'Mostrar la mascota',
-    description: 'Apaga la mascota del dashboard para todo el equipo.'
+    type: 'boolean', default: true, group: 'M.A.C.H.2 (asistente)',
+    label: 'Mostrar M.A.C.H.2',
+    description: 'Apaga el asistente de Inicio para todo el equipo.'
   },
   pet_ai_enabled: {
-    type: 'boolean', default: true, group: 'Mascota Concorde',
+    type: 'boolean', default: true, group: 'M.A.C.H.2 (asistente)',
     label: 'Inteligencia artificial',
-    description: 'La mascota responde con IA (Vercel AI Gateway) usando los datos reales de Concorde. Apagado: solo frases fijas, sin costo.'
+    description: 'Responde con IA (Vercel AI Gateway) usando los datos reales de Concorde. Apagado: solo frases fijas, sin costo.'
   },
   pet_ai_model: {
-    type: 'select', default: 'openai/gpt-6-luna', group: 'Mascota Concorde',
+    type: 'select', default: 'openai/gpt-6-luna', group: 'M.A.C.H.2 (asistente)',
     label: 'Modelo de IA',
-    description: 'Modelo que usa la mascota. Todos pasan por el AI Gateway de Vercel.',
+    description: 'Modelo que usa M.A.C.H.2. Todos pasan por el AI Gateway de Vercel.',
     options: [
       { value: 'openai/gpt-6-luna', label: 'GPT-6 Luna (rápido y barato)' },
       { value: 'anthropic/claude-haiku-5.5', label: 'Claude Haiku 5.5 (rápido, buen español)' },
@@ -35,50 +35,39 @@ const DEFINITIONS = {
     ]
   },
   pet_personality: {
-    type: 'select', default: 'divertido', group: 'Mascota Concorde',
+    type: 'select', default: 'copiloto', group: 'M.A.C.H.2 (asistente)',
     label: 'Personalidad',
-    description: 'Cómo habla la mascota.',
+    description: 'Cómo habla M.A.C.H.2.',
     options: [
-      { value: 'divertido', label: 'Divertido y cercano' },
-      { value: 'profesional', label: 'Profesional y directo' },
-      { value: 'motivador', label: 'Motivador (coach)' },
-      { value: 'sarcastico', label: 'Sarcástico (suave, nunca ofensivo)' }
+      { value: 'copiloto', label: 'Copiloto (sereno, con humor sutil)' },
+      { value: 'directo', label: 'Directo (solo el dato)' },
+      { value: 'didactico', label: 'Didáctico (explica el porqué)' }
     ]
   },
   pet_custom_instructions: {
-    type: 'text', default: '', group: 'Mascota Concorde', maxLength: 600,
+    type: 'text', default: '', group: 'M.A.C.H.2 (asistente)', maxLength: 3000,
     label: 'Instrucciones extra para la IA',
-    description: 'Opcional. Ej.: "Recuérdanos priorizar los tickets de clientes Scale" o "Habla como piloto de avión".'
+    description: 'Opcional. Ej.: "Recuérdanos priorizar los tickets de clientes Scale" o procedimientos internos del equipo.'
   },
   pet_ai_daily_limit: {
-    type: 'number', default: 40, min: 0, max: 500, group: 'Mascota Concorde',
+    type: 'number', default: 40, min: 0, max: 500, group: 'M.A.C.H.2 (asistente)',
     label: 'Mensajes de IA por persona al día',
     description: 'Tope de respuestas con IA por usuario y día (controla el costo). 0 = sin IA.'
   },
   pet_proactive_minutes: {
-    type: 'number', default: 20, min: 0, max: 240, group: 'Mascota Concorde',
-    label: 'Comentarios espontáneos (minutos)',
-    description: 'Cada cuántos minutos la mascota comenta algo por su cuenta sobre el estado de Concorde. 0 = nunca.'
+    type: 'number', default: 20, min: 0, max: 240, group: 'M.A.C.H.2 (asistente)',
+    label: 'Avisos espontáneos (minutos)',
+    description: 'Cada cuántos minutos avisa algo por su cuenta sobre el estado de Concorde. 0 = nunca.'
   },
   pet_action_alerts: {
-    type: 'boolean', default: true, group: 'Mascota Concorde',
-    label: 'Acción: avisar carga crítica y tickets propios',
-    description: 'Se alarma cuando hay muchos tickets activos y te recuerda los tuyos.'
-  },
-  pet_action_walk: {
-    type: 'boolean', default: true, group: 'Mascota Concorde',
-    label: 'Acción: pasear por la pantalla',
-    description: 'Se mueve sola de vez en cuando.'
-  },
-  pet_action_games: {
-    type: 'boolean', default: true, group: 'Mascota Concorde',
-    label: 'Acción: cuidados, XP, monedas e inventario',
-    description: 'El minijuego (alimentar, jugar, misiones, accesorios). Se guarda en el navegador de cada persona.'
+    type: 'boolean', default: true, group: 'M.A.C.H.2 (asistente)',
+    label: 'Avisar carga crítica',
+    description: 'El holograma se pone rojo cuando hay muchos tickets activos.'
   },
   pet_action_chat: {
-    type: 'boolean', default: true, group: 'Mascota Concorde',
-    label: 'Acción: chatear con la mascota',
-    description: 'Muestra la pestaña "Hablar" para hacerle preguntas sobre Concorde.'
+    type: 'boolean', default: true, group: 'M.A.C.H.2 (asistente)',
+    label: 'Chat',
+    description: 'Permite hacerle preguntas sobre Concorde, clientes, Shopify y WooCommerce.'
   },
 
   // ---------- Panel de Control (botones, no salen en Configuración) ----------

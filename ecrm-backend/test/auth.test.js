@@ -118,7 +118,7 @@ test('clonar tickets: solo el equipo (cliente bloqueado)', async () => {
   await expect({ method: 'POST', url: '/api/tickets/t1/clone', auth: admin, body: { store_ids: ['s2'] } }, 'ALLOW');
 });
 
-test('mascota (/api/pet): cliente bloqueado; admin pasa el guardián', async () => {
+test('asistente (/api/pet): cliente bloqueado; admin pasa el guardián', async () => {
   await expect({ url: '/api/pet/config', auth: ana }, 403);
   await expect({ method: 'POST', url: '/api/pet/talk', auth: ana, body: { message: 'hola' } }, 403);
   await expect({ method: 'POST', url: '/api/pet/talk', auth: admin, body: { message: 'hola' } }, 'ALLOW');

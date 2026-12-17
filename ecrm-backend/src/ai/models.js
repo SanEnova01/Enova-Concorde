@@ -26,11 +26,11 @@ const TASKS = {
     primary: 'openai/gpt-6-luna',
     fallback: 'openai/gpt-6-luna'
   },
-  // Mascota del dashboard: respuestas cortas. El modelo principal se elige en Configuración.
+  // Asistente M.A.C.H.2. El modelo principal se elige en Configuración.
   pet: {
     primary: LUNA,
     fallback: HAIKU,
-    maxOutputTokens: 500
+    maxOutputTokens: 1500
   }
 };
 

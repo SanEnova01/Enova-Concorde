@@ -1,11 +1,13 @@
 const db = require('../config/db');
 const { toDateText } = require('./WarrantyService');
+const { playbookText, PLAYBOOKS } = require('../ai/playbooks');
+const { GUIDE, TOPICS } = require('../ai/concordeGuide');
 // 'ai' es un módulo ESM: en Node 18 (Railway) no se puede usar require(); se carga con import() al construir las herramientas
 
 // ==========================================
-// HERRAMIENTAS DE CONSULTA DE LA MASCOTA (solo lectura)
+// HERRAMIENTAS DE CONSULTA DE M.A.C.H.2 (solo lectura)
 // La IA no escribe SQL: elige una de estas consultas fijas y el backend la ejecuta.
-// Ninguna modifica datos. Cada uso queda en audit_logs (MASCOTA_CONSULTA).
+// Ninguna modifica datos. Cada uso queda en audit_logs (MACH2_CONSULTA).
 // ==========================================
 
 const MAX_ROWS = 10;
@@ -110,6 +112,25 @@ const HANDLERS = {
       tienda: store.name || store.id,
       alertas_sin_atender: rows.map((a) => pick(a, ['alert_type', 'severity', 'message', 'created_at']))
     };
+  },
+
+  async conocimiento_tienda({ tienda }) {
+    const store = await resolveStore(tienda);
+    if (!store) return { resultado: `No encontré la tienda "${clean(tienda)}".` };
+    const rows = await db('knowledge_base').where({ store_id: store.id }).orderBy('created_at', 'desc').limit(MAX_ROWS);
+    return {
+      tienda: store.name || store.id,
+      conocimiento: rows.map((k) => ({ categoria: k.category, tema: k.question, contenido: String(k.answer || '').slice(0, 350) }))
+    };
+  },
+
+  // Guías fijas (no consultan la base)
+  async guia_plataforma({ plataforma }) {
+    return { guia: playbookText(plataforma) || `No tengo guía para "${clean(plataforma)}".` };
+  },
+
+  async guia_concorde({ tema }) {
+    return { guia: GUIDE[tema] || `Temas disponibles: ${TOPICS.join(', ')}.` };
   }
 };
 
@@ -146,6 +167,21 @@ const SCHEMAS = {
     description: 'Alertas de IA sin atender de una tienda.',
     params: { tienda: { type: 'string', description: 'Nombre o id de la tienda' } },
     required: ['tienda']
+  },
+  conocimiento_tienda: {
+    description: 'Base de conocimiento de una tienda: preguntas frecuentes, políticas de envío, devoluciones, garantías.',
+    params: { tienda: { type: 'string', description: 'Nombre o id de la tienda' } },
+    required: ['tienda']
+  },
+  guia_plataforma: {
+    description: 'Guía técnica de una plataforma de e-commerce: límites, dónde mirar y causas frecuentes de fallos.',
+    params: { plataforma: { type: 'string', enum: Object.keys(PLAYBOOKS) } },
+    required: ['plataforma']
+  },
+  guia_concorde: {
+    description: 'Cómo funciona Concorde y dónde se hace cada cosa.',
+    params: { tema: { type: 'string', enum: TOPICS } },
+    required: ['tema']
   }
 };
 
