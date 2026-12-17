@@ -3,6 +3,15 @@ const router = express.Router();
 const db = require('../config/db');
 const TicketRepository = require('../repositories/TicketRepository');
 const { registrarTicketEnHub } = require('../services/HubSyncService');
+const SlackService = require('../services/SlackService');
+
+// Responsables antes de un cambio (solo si la petición toca ese campo), para avisar por Slack a los nuevos
+async function assigneesBefore(id, body = {}) {
+  if (body.assigned_to === undefined && body.assignee === undefined) return null;
+  const ticket = await db('tickets').where({ id }).first('assigned_to');
+  return ticket?.assigned_to || '';
+}
+
 // POST: Crear un nuevo ticket (Con Auditoría)
 router.post('/', async (req, res) => {
   try {
@@ -27,6 +36,8 @@ router.post('/', async (req, res) => {
         `Ticket "${result.serial_number || result.id}" (${ticketData.name}) creado para la tienda "${ticketData.store_id}"`
       );
     }
+
+    SlackService.notifyAssignment(req, result);
 
     // El envío al Hub ya lo hace TicketRepository.create (antes se enviaba dos veces)
 
@@ -133,11 +144,13 @@ router.patch('/:id/status', async (req, res) => {
     }
 
     const finalAssignee = assigned_to !== undefined ? assigned_to : assignee;
+    const before = await assigneesBefore(id, req.body);
     const result = await TicketRepository.updateStatus(id, status, finalAssignee);
     
     if (!result) {
       return res.status(404).json({ success: false, error: 'Ticket no encontrado.' });
     }
+    if (before !== null) SlackService.notifyAssignment(req, result, before);
 
     if (req.logActivity) {
       req.logActivity(
@@ -157,10 +170,12 @@ router.patch('/:id/status', async (req, res) => {
 router.put('/:id', async (req, res) => {
   try {
     const { id } = req.params;
+    const before = await assigneesBefore(id, req.body);
     const updatedTicket = await TicketRepository.update(id, req.body);
     if (!updatedTicket) {
       return res.status(404).json({ success: false, error: 'Ticket no encontrado.' });
     }
+    if (before !== null) SlackService.notifyAssignment(req, updatedTicket, before);
 
     if (req.logActivity) {
       req.logActivity(
@@ -179,10 +194,12 @@ router.put('/:id', async (req, res) => {
 router.patch('/:id', async (req, res) => {
   try {
     const { id } = req.params;
+    const before = await assigneesBefore(id, req.body);
     const updatedTicket = await TicketRepository.update(id, req.body);
     if (!updatedTicket) {
       return res.status(404).json({ success: false, error: 'Ticket no encontrado.' });
     }
+    if (before !== null) SlackService.notifyAssignment(req, updatedTicket, before);
 
     if (req.logActivity) {
       req.logActivity(
@@ -210,6 +227,8 @@ router.post('/:id/clone', async (req, res) => {
     }
 
     const { source, created, skipped } = await TicketRepository.cloneToStores(req.params.id, storeIds);
+
+    created.forEach((t) => SlackService.notifyAssignment(req, t));
 
     if (req.logActivity && created.length) {
       req.logActivity(
