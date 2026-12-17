@@ -17,7 +17,7 @@ const DEFINITIONS = {
   pet_enabled: {
     type: 'boolean', default: true, group: 'M.A.C.H.2 (asistente)',
     label: 'Mostrar M.A.C.H.2',
-    description: 'Apaga el asistente de Inicio para todo el equipo.'
+    description: 'Apaga el asistente en todas las vistas para todo el equipo.'
   },
   pet_ai_enabled: {
     type: 'boolean', default: true, group: 'M.A.C.H.2 (asistente)',

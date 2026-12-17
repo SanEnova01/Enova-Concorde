@@ -15,6 +15,11 @@
 .store-card__open { display: block; margin-top: 12px; padding: 11px; background: #111; color: #FFD700; border-radius: 6px; text-align: center; font-weight: 800; text-decoration: none; }
 
 @media (max-width: 820px) {
+  /* Botones y filtros a todo el ancho */
+  .stores-tabs { width: 100%; }
+  .stores-tabs > button, .stores-view > button { flex: 1 1 0; min-width: 0; }
+  .stores-filters { display: grid !important; grid-template-columns: minmax(0, 1fr); gap: 10px !important; }
+  .stores-filters > * { width: 100% !important; min-width: 0; margin: 0 !important; box-sizing: border-box; }
   .store-mosaic { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
 
 }

@@ -21,6 +21,7 @@
 
 /* Abierto */
 .mach-panel { position: fixed; right: 24px; bottom: 24px; z-index: 960; width: 420px; height: min(680px, calc(100dvh - 48px)); box-sizing: border-box; display: flex; flex-direction: column; }
+.mach-panel.is-beside { right: 108px; }
 .mach-panel .mach-screen { flex-shrink: 0; display: flex; justify-content: center; padding: 8px 0; }
 .mach-panel .mach-screen::before, .mach-panel .mach-screen::after { content: ''; position: absolute; width: 22px; height: 22px; border: 2px solid var(--m2-deep); }
 .mach-panel .mach-screen::before { top: 8px; left: 8px; border-width: 2px 0 0 2px; }
@@ -52,8 +53,9 @@
 .mach-form textarea:focus { outline: 2px solid var(--m2-deep); outline-offset: 0; }
 .mach-form .mach-btn { padding: 0 14px; }
 
+@media print { .mach { display: none !important; } } /* reportes que se exportan a PDF */
 @media (max-width: 820px) {
-  .mach-panel { inset: auto 0 0 0; width: 100%; height: 90dvh; z-index: 10000; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .mach-panel, .mach-panel.is-beside { inset: auto 0 0 0; width: 100%; height: 90dvh; z-index: 10000; padding-bottom: env(safe-area-inset-bottom, 0px); }
   .mach-title button { width: 30px; height: 26px; }
   .mach-btn { padding: 10px 12px; }
   .mach-form textarea { font-size: 16px; height: 44px; } /* 16px evita el zoom automático de iOS */

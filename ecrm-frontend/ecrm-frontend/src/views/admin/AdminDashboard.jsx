@@ -4,7 +4,6 @@ import crmApi from '../../api/crmApi';
 import { startVisiblePolling } from '../../utils/visiblePolling';
 
 import MatrixEffect from './MatrixEffect';
-import Mach2 from './mach2/Mach2';
 // Widgets del dashboard (antes en este mismo archivo) → ./dashboard/
 import AnalogOdometer from './dashboard/AnalogOdometer';
 import ClientLogo from './dashboard/ClientLogo';
@@ -219,12 +218,6 @@ const [isMatrixMode, setIsMatrixMode] = useState(false);
     // 1. DIV CONTENEDOR PRINCIPAL: Se agrega el ref y posición relativa
     <div ref={dashboardRef} style={{ position: 'relative', width: '100%', minHeight: '100%' }}>
       
-      {/* Asistente M.A.C.H.2 */}
-      <Mach2 
-        ticketStatusStats={ticketStatusStats} 
-        myTickets={myTickets} 
-      />
-
       {isMatrixMode && <MatrixEffect targetRef={dashboardRef} />}
 
       {/* 3. ENVOLTURA DEL CONTENIDO: Esto oculta todo (opacity: 0) cuando se activa la Matrix */}
@@ -308,7 +301,8 @@ const [isMatrixMode, setIsMatrixMode] = useState(false);
             </div>
           </div>
 
-          <div className="crm-card-paper" style={{ margin: 0 }}>
+          {/* En celular no se muestra: para eso está la página Tiendas */}
+          <div className="crm-card-paper m-hide" style={{ margin: 0 }}>
             {/* Cabecera Principal con Botón a Tiendas */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
               <h2 className="crm-section-title" style={{ margin: 0, border: 'none', padding: 0 }}>Lista General de Clientes</h2>

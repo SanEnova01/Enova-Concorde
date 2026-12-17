@@ -193,7 +193,7 @@ function ClientsList() {
       <div className="crm-actions-bar" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '16px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
           <h1 className="crm-main-title" style={{ margin: 0, border: 'none' }}>Gestión de Clientes</h1>
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div className="stores-tabs" style={{ display: 'flex', gap: '8px' }}>
             <button 
               onClick={() => { setShowMyStoresOnly(false); setCurrentPage(1); }}
               style={{ padding: '8px 16px', backgroundColor: !showMyStoresOnly ? '#111' : '#f3f4f6', color: !showMyStoresOnly ? '#FFD700' : '#4b5563', border: '2px solid #111', borderRadius: '6px', fontWeight: '900', cursor: 'pointer', transition: 'all 0.2s' }}
@@ -209,8 +209,8 @@ function ClientsList() {
           </div>
         </div>
         
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap', width: '100%' }}>
-          <div style={{ display: 'flex', gap: '4px', backgroundColor: '#e5e7eb', padding: '4px', borderRadius: '8px', border: '1px solid #d1d5db' }}>
+        <div className="stores-filters" style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap', width: '100%' }}>
+          <div className="stores-view" style={{ display: 'flex', gap: '4px', backgroundColor: '#e5e7eb', padding: '4px', borderRadius: '8px', border: '1px solid #d1d5db' }}>
             <button
               onClick={() => setViewMode('grid')}
               style={{

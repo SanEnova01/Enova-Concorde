@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import crmApi from '../../../api/crmApi';
 import { startVisiblePolling } from '../../../utils/visiblePolling';
 import Hologram from './Hologram';
@@ -7,7 +7,8 @@ import './mach2.css';
 
 /**
  * M.A.C.H.2 — Módulo Autónomo de Concorde para Helpdesk.
- * Asistente de Inicio para admin y super admin. Solo consulta datos: no modifica nada.
+ * Asistente para admin y super admin en todas las vistas de /admin (se monta una sola vez en App.jsx,
+ * así la conversación y el panel abierto se mantienen al cambiar de página). Solo consulta datos: no modifica nada.
  * La IA corre en el backend (/api/pet/talk → Vercel AI Gateway); la llave nunca llega al navegador.
  * Se controla desde Configuración → Ajustes.
  */
@@ -32,7 +33,9 @@ const TOOL_LABELS = {
 const isMobileViewport = () => window.matchMedia('(max-width: 820px)').matches;
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 const orbSize = (mobile) => (mobile ? 64 : 96); // lado del holograma cerrado
-const defaultPos = (mobile) => (mobile ? { right: 14, bottom: 84 } : { right: 24, bottom: 24 });
+// beside = detalle del ticket: deja libre la esquina, donde está el botón del chat del ticket
+const defaultPos = (mobile, beside) => (mobile ? { right: beside ? 82 : 14, bottom: 84 } : { right: beside ? 108 : 24, bottom: 24 });
+const EMPTY_STATS = { by_status: {}, mine: [] };
 
 // Sesión actual (el backend vuelve a exigir el rol en /api/pet)
 const readSession = () => {
@@ -51,15 +54,18 @@ const readChat = (key) => {
 };
 
 // **negrita** y enlaces a los tickets que el backend confirmó que existen. Nunca se inserta HTML de la IA.
-const renderText = (text, tickets = {}) => String(text).split(/(\*\*[^*\n]+\*\*|\b(?:SOP|HUB)-\d{4}-\d{4,}[A-Z]*\b)/g).map((part, i) => {
+const renderText = (text, tickets = {}, onOpen) => String(text).split(/(\*\*[^*\n]+\*\*|\b(?:SOP|HUB)-\d{4}-\d{4,}[A-Z]*\b)/g).map((part, i) => {
   if (/^\*\*/.test(part)) return <strong key={i}>{part.slice(2, -2)}</strong>;
-  if (tickets?.[part]) return <Link key={i} to={`/admin/tickets/${tickets[part]}`}>{part}</Link>;
+  if (tickets?.[part]) return <Link key={i} to={`/admin/tickets/${tickets[part]}`} onClick={onOpen}>{part}</Link>;
   return part;
 });
 
-const Mach2 = ({ ticketStatusStats, myTickets }) => {
+const Mach2 = () => {
+  const { pathname } = useLocation();
+  const beside = /^\/admin\/tickets\/[^/]+/.test(pathname);
   const [session] = useState(readSession);
   const [config, setConfig] = useState(null);
+  const [ticketStats, setTicketStats] = useState(EMPTY_STATS);
   const [mobile, setMobile] = useState(isMobileViewport);
   const [still] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [open, setOpen] = useState(false);
@@ -69,7 +75,7 @@ const Mach2 = ({ ticketStatusStats, myTickets }) => {
   const [input, setInput] = useState('');
   const [thinking, setThinking] = useState(false);
   const [speaking, setSpeaking] = useState(false);
-  const [pos, setPos] = useState(() => defaultPos(isMobileViewport()));
+  const [pos, setPos] = useState(null); // null = esquina por defecto; cambia al arrastrarlo
   const [dragging, setDragging] = useState(false);
 
   const drag = useRef(null);
@@ -78,9 +84,9 @@ const Mach2 = ({ ticketStatusStats, myTickets }) => {
   const speakTimer = useRef(null);
   const busy = useRef(false);
 
-  const stats = ticketStatusStats || {};
+  const stats = ticketStats.by_status || {};
   const openTickets = Number(stats.OPEN || 0) + Number(stats.IN_PROGRESS || 0);
-  const mine = Array.isArray(myTickets) ? myTickets.length : 0;
+  const mine = (ticketStats.mine || []).length;
   const actions = config?.actions || FALLBACK_CONFIG.actions;
   const critical = actions.alerts && openTickets >= CRITICAL_OPEN;
 
@@ -94,6 +100,17 @@ const Mach2 = ({ ticketStatusStats, myTickets }) => {
     return startVisiblePolling(load, 5 * 60 * 1000);
   }, [session]);
 
+  // Números de tickets: solo si está encendido, cada minuto y con la pestaña visible
+  const enabled = !!config?.enabled;
+  useEffect(() => {
+    if (!session || !enabled) return undefined;
+    const load = () => crmApi.get('/tickets/stats')
+      .then((res) => { if (res.data?.data) setTicketStats(res.data.data); })
+      .catch(() => { /* se mantienen los últimos números */ });
+    load();
+    return startVisiblePolling(load, 60 * 1000);
+  }, [session, enabled]);
+
   useEffect(() => {
     if (!session) return;
     try { window.sessionStorage.setItem(session.key, JSON.stringify(chat)); } catch { /* sin almacenamiento */ }
@@ -101,9 +118,8 @@ const Mach2 = ({ ticketStatusStats, myTickets }) => {
 
   useEffect(() => {
     const onResize = () => {
-      const m = isMobileViewport();
-      setMobile(m);
-      setPos(defaultPos(m));
+      setMobile(isMobileViewport());
+      setPos(null);
     };
     window.addEventListener('resize', onResize);
     return () => { window.removeEventListener('resize', onResize); window.clearTimeout(speakTimer.current); };
@@ -127,7 +143,7 @@ const Mach2 = ({ ticketStatusStats, myTickets }) => {
     speakTimer.current = window.setTimeout(() => setSpeaking(false), clamp(text.length * 35, 1500, 7000));
   }, []);
 
-  const send = useCallback(async (message) => {
+  const send = async (message) => {
     const text = message.trim();
     if (!text || busy.current) return;
     busy.current = true;
@@ -148,7 +164,7 @@ const Mach2 = ({ ticketStatusStats, myTickets }) => {
       busy.current = false;
       setThinking(false);
     }
-  }, [chat, speak]);
+  };
 
   // Avisos espontáneos cada N minutos (Configuración), con la pestaña visible y el panel cerrado
   useEffect(() => {
@@ -167,11 +183,12 @@ const Mach2 = ({ ticketStatusStats, myTickets }) => {
 
   const state = thinking ? 'thinking' : speaking ? 'speaking' : critical ? 'alert' : 'idle';
   const size = orbSize(mobile);
+  const place = pos || defaultPos(mobile, beside);
   const openPanel = () => { setNote(''); setOpen(true); };
   const visibleNote = note || (critical && !criticalSeen ? `Carga crítica: ${openTickets} tickets activos.` : '');
 
   const onPointerDown = (e) => {
-    drag.current = { x: e.clientX, y: e.clientY, pos, moved: false };
+    drag.current = { x: e.clientX, y: e.clientY, pos: place, moved: false };
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
   const onPointerMove = (e) => {
@@ -191,7 +208,7 @@ const Mach2 = ({ ticketStatusStats, myTickets }) => {
 
   if (!open) {
     return (
-      <div className="mach mach-orb" style={pos}>
+      <div className="mach mach-orb" style={place}>
         {visibleNote && !dragging && (
           <div className="mach-note" role="status">
             <button type="button" className="mach-note__text" onClick={openPanel}>{visibleNote.replace(/\*\*/g, "")}</button>
@@ -219,7 +236,7 @@ const Mach2 = ({ ticketStatusStats, myTickets }) => {
   const status = thinking ? 'Consultando…' : critical ? 'Carga crítica' : 'En línea';
 
   return (
-    <section className="mach mach-window mach-panel" role="dialog" aria-label="M.A.C.H.2">
+    <section className={`mach mach-window mach-panel${beside ? ' is-beside' : ''}`} role="dialog" aria-label="M.A.C.H.2">
       <div className="mach-title">
         <span>M.A.C.H.2</span>
         <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar">X</button>
@@ -258,7 +275,7 @@ const Mach2 = ({ ticketStatusStats, myTickets }) => {
         )}
         {chat.map((m, i) => (
           <div key={i} className={`mach-msg ${m.from === 'user' ? 'is-user' : 'is-mach'}${m.source === 'error' ? ' is-error' : ''}`}>
-            {m.from === 'user' ? m.text : renderText(m.text, m.tickets)}
+            {m.from === 'user' ? m.text : renderText(m.text, m.tickets, () => { if (mobile) setOpen(false); })}
             {m.consultas?.length > 0 && <small>Consultó: {[...new Set(m.consultas)].map((c) => TOOL_LABELS[c] || c).join(', ')}</small>}
           </div>
         ))}

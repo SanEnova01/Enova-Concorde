@@ -35,6 +35,7 @@ import crmApi from './api/crmApi';
 import { syncPresence } from './utils/presence';
 import CockpitSky from './views/admin/dashboard/CockpitSky';
 const ImageExtractorView = lazy(() => import('./views/admin/ImageExtractorView'));
+const Mach2 = lazy(() => import('./views/admin/mach2/Mach2'));
 const ProductivityView = lazy(() => import('./views/admin/ProductivityView'));
 // Cielo de fondo (CockpitSky): no se muestra en Concorde Tools; en algunas páginas termina más arriba
 const SKY_HIDDEN = ['/admin/auditorias', '/admin/analyzer', '/admin/reportes', '/admin/analisis-reportes', '/admin/extractor', '/admin/knowledge', '/admin/productividad'];
@@ -417,6 +418,15 @@ function AdminLayout({ children }) {
   );
 }
 
+// M.A.C.H.2 en todas las vistas del panel (él mismo comprueba que sea admin o super admin).
+// Fuera de las rutas para que no se reinicie al navegar; la clave lo renueva si entra otra persona.
+function GlobalMach2() {
+  const { pathname } = useLocation();
+  const token = localStorage.getItem('crm_token');
+  if (!token || !/^\/admin(\/|$)/.test(pathname)) return null;
+  return <Suspense fallback={null}><Mach2 key={token} /></Suspense>;
+}
+
 function ClientKnowledgeGuard() {
   const [loading, setLoading] = useState(true);
   const [hasAccess, setHasAccess] = useState(false);
@@ -576,6 +586,7 @@ function App() {
       </Routes>
       </Suspense>
 
+      <GlobalMach2 />
       <ServerConsole />
     </BrowserRouter>
   );
