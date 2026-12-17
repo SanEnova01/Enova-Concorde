@@ -1,148 +1,182 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { io } from 'socket.io-client';
-import crmApi from '../../api/crmApi'; // <-- Importación agregada para leer la URL del backend
+import crmApi from '../../api/crmApi';
+import { useWindowDrag } from '../../utils/useWindowDrag';
+import './serverConsole.css';
+
+/**
+ * Terminal del super admin: registro en vivo del servidor y comandos de consulta.
+ * Los comandos viven en el backend (services/ConsoleCommands.js) y son de solo lectura.
+ * App.jsx la monta con una clave por sesión, así conecta apenas se inicia sesión.
+ */
+const MAX_ENTRIES = 200;
+const MAX_HISTORY = 30;
+
+const isSuperAdmin = () => {
+  try {
+    return JSON.parse(window.atob(localStorage.getItem('crm_token').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role === 'super admin';
+  } catch {
+    return false;
+  }
+};
+
+const Cell = ({ value }) => (value && typeof value === 'object' ? <Link to={value.to}>{value.text}</Link> : String(value ?? '-'));
+
+const Block = ({ block, error }) => (
+  <div className={`sc-block${error ? ' is-error' : ''}`}>
+    {block.title && <h4>{block.title}</h4>}
+    {block.text}
+    {block.columns && (block.rows.length === 0 ? <div>Sin resultados.</div> : (
+      <div className="sc-table">
+        <table className={block.columns.length === 2 ? 'is-pair' : undefined}>
+          <thead><tr>{block.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+          <tbody>{block.rows.map((row, i) => <tr key={i}>{row.map((v, j) => <td key={j}><Cell value={v} /></td>)}</tr>)}</tbody>
+        </table>
+      </div>
+    ))}
+    {block.note && <p>{block.note}</p>}
+  </div>
+);
 
 const ServerConsole = () => {
+  const [allowed] = useState(isSuperAdmin);
   const [isOpen, setIsOpen] = useState(false);
-  const [logs, setLogs] = useState([]);
-  const logsEndRef = useRef(null);
+  const [entries, setEntries] = useState([]);
+  const [input, setInput] = useState('');
+  const [running, setRunning] = useState(false);
+  const { windowRef, windowStyle, barProps, bringToFront } = useWindowDrag();
+  const outRef = useRef(null);
+  const inputRef = useRef(null);
+  const follow = useRef(true); // seguir el final, salvo que se haya subido a leer
+  const nextId = useRef(0);
+  const history = useRef([]);
+  const historyAt = useRef(0);
+  const names = useRef(null);
+
+  const add = (entry) => {
+    nextId.current += 1;
+    const item = { id: nextId.current, time: new Date().toLocaleTimeString(), ...entry };
+    setEntries((prev) => [...prev, item].slice(-MAX_ENTRIES));
+  };
 
   useEffect(() => {
-    const token = localStorage.getItem('crm_token');
-    if (!token) return;
-
-    try {
-      const payload = JSON.parse(window.atob(token.split('.')[1]));
-      if (payload.role !== 'super admin') return;
-    } catch (e) {
-      return;
-    }
-
-    // <-- Lógica de URL actualizada para apuntar al backend real dinámicamente
+    if (!allowed) return undefined;
+    const addLog = (source, type, message) => add({ source, type, message });
     const backendUrl = (crmApi.defaults.baseURL || '').replace(/\/api$/, '') || window.location.origin;
+    const socket = io(backendUrl, { auth: { token: localStorage.getItem('crm_token') } });
+    socket.on('connect', () => addLog('SYSTEM', 'info', 'Conexión segura establecida con el núcleo de Concorde.'));
+    socket.on('server-log', (data) => addLog(data.source, data.type, data.message));
+    socket.on('connect_error', (err) => addLog('SYSTEM', 'error', `Fallo de conexión WebSocket: ${err.message}`));
 
-    const socket = io(backendUrl, {
-      auth: { token }
-    });
-
-    socket.on('connect', () => {
-      addLog('SYSTEM', 'info', 'Conexión segura establecida con el núcleo de Concorde.');
-    });
-
-    socket.on('server-log', (data) => {
-      addLog(data.source, data.type, data.message);
-    });
-
-    socket.on('connect_error', (err) => {
-      addLog('SYSTEM', 'error', `Fallo de conexión WebSocket: ${err.message}`);
-    });
-
-    const originalConsole = {
-      log: console.log,
-      warn: console.warn,
-      error: console.error,
-    };
-
+    const originalConsole = { log: console.log, warn: console.warn, error: console.error };
     ['log', 'warn', 'error'].forEach((method) => {
       console[method] = (...args) => {
         originalConsole[method].apply(console, args);
-        const msg = args.map(a => (typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' ');
-        addLog('FRONTEND', method, msg);
+        addLog('FRONTEND', method, args.map((a) => (typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' '));
       };
     });
 
-    // 🌟 EVENT LISTENERS PARA ABRIR/CERRAR LA TERMINAL 🌟
-    const handleToggleEvent = () => setIsOpen(prev => !prev);
-    
-    const handleKeyDown = (e) => {
-      // Combinación: Ctrl + \ ó Cmd + \
-      if ((e.ctrlKey || e.metaKey) && e.key === '\\') {
-        setIsOpen(prev => !prev);
-      }
-    };
-
-    window.addEventListener('toggle-terminal', handleToggleEvent);
+    const toggle = () => setIsOpen((prev) => !prev);
+    // Ctrl + \ o Cmd + \
+    const handleKeyDown = (e) => { if ((e.ctrlKey || e.metaKey) && e.key === '\\') toggle(); };
+    window.addEventListener('toggle-terminal', toggle);
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
       socket.disconnect();
-      console.log = originalConsole.log;
-      console.warn = originalConsole.warn;
-      console.error = originalConsole.error;
-      window.removeEventListener('toggle-terminal', handleToggleEvent);
+      Object.assign(console, originalConsole);
+      window.removeEventListener('toggle-terminal', toggle);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, []);
-
-  const addLog = (source, type, message) => {
-    setLogs((prev) => {
-      const newLogs = [...prev, { source, type, message, id: Date.now() + Math.random() }];
-      return newLogs.slice(-200); 
-    });
-  };
+  }, [allowed]);
 
   useEffect(() => {
-    if (isOpen && logsEndRef.current) {
-      logsEndRef.current.scrollIntoView({ behavior: 'smooth' });
+    if (!isOpen) return;
+    follow.current = true;
+    bringToFront();
+    inputRef.current?.focus();
+    if (!names.current) {
+      names.current = [];
+      crmApi.get('/console').then((res) => { names.current = res.data?.data || []; }).catch(() => { names.current = null; });
     }
-  }, [logs, isOpen]);
+  }, [isOpen, bringToFront]);
 
-  const token = localStorage.getItem('crm_token');
-  if (!token) return null;
-  try {
-    const payload = JSON.parse(window.atob(token.split('.')[1]));
-    if (payload.role !== 'super admin') return null;
-  } catch (e) { return null; }
+  useEffect(() => {
+    if (isOpen && follow.current && outRef.current) outRef.current.scrollTop = outRef.current.scrollHeight;
+  }, [entries, isOpen]);
 
-  const getColor = (type, source) => {
-    if (type === 'error') return '#ef4444'; 
-    if (type === 'warn') return '#f59e0b'; 
-    if (source === 'FRONTEND') return '#60a5fa'; 
-    return '#10b981'; 
+  if (!allowed || !isOpen) return null;
+
+  const run = async (e) => {
+    e.preventDefault();
+    const command = input.trim();
+    if (!command || running) return;
+    setInput('');
+    history.current = [...history.current.filter((c) => c !== command), command].slice(-MAX_HISTORY);
+    historyAt.current = history.current.length;
+    follow.current = true;
+    if (/^\/?(clear|limpiar)$/i.test(command)) { setEntries([]); return; }
+    add({ command });
+    setRunning(true);
+    try {
+      const { data } = await crmApi.post('/console', { command });
+      add({ blocks: data.data.blocks, failed: !data.data.ok });
+    } catch (err) {
+      add({ blocks: [{ text: err.response?.data?.error || 'No se pudo conectar con Concorde.' }], failed: true });
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const onKeyDown = (e) => {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const at = Math.min(Math.max(historyAt.current + (e.key === 'ArrowUp' ? -1 : 1), 0), history.current.length);
+      historyAt.current = at;
+      setInput(history.current[at] || '');
+    } else if (e.key === 'Tab' && input && !input.includes(' ')) {
+      const typed = `/${input.replace(/^\/+/, '').toLowerCase()}`;
+      const matches = (names.current || []).filter((n) => n.startsWith(typed));
+      if (!matches.length) return;
+      e.preventDefault();
+      if (matches.length === 1) setInput(`${matches[0]} `);
+      else { follow.current = true; add({ blocks: [{ text: matches.join('   ') }] }); }
+    } else if (e.key === 'Escape') {
+      setIsOpen(false);
+    }
   };
 
   return (
-    <div className="sc-root" style={{ position: 'fixed', bottom: '20px', right: '20px', zIndex: 9999 }}>
-      {/* Ventana de Consola */}
-      {isOpen && (
-        <div style={{
-          position: 'absolute', bottom: '10px', right: '10px', width: 'min(600px, calc(100vw - 24px))', height: 'min(400px, 70dvh)',
-          backgroundColor: 'rgba(0, 0, 0, 0.95)', border: '1px solid #333', borderRadius: '8px',
-          display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 10px 25px rgba(0,0,0,0.5)'
-        }}>
-          <div style={{ backgroundColor: '#111', padding: '8px 12px', borderBottom: '1px solid #333', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ color: '#fff', fontSize: '12px', fontFamily: 'monospace', fontWeight: 'bold' }}>CONCORDE DEVELOPER TERMINAL</span>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <button onClick={() => setLogs([])} style={{ backgroundColor: 'transparent', color: '#ef4444', border: 'none', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>CLEAR</button>
-              <button onClick={() => setIsOpen(false)} style={{ backgroundColor: 'transparent', color: '#666', border: 'none', cursor: 'pointer', fontSize: '14px', fontWeight: 'bold' }}>X</button>
-            </div>
-          </div>
-
-          <div style={{ flex: 1, overflowY: 'auto', padding: '12px', fontFamily: '"Courier New", Courier, monospace', fontSize: '12px', color: '#d1d5db', lineHeight: '1.4' }}>
-            {logs.length === 0 && <div style={{ color: '#666', fontStyle: 'italic' }}>Esperando eventos del sistema...</div>}
-            
-            {logs.map((log) => (
-              <div key={log.id} style={{ marginBottom: '6px', wordBreak: 'break-all' }}>
-                <span style={{ color: '#6b7280', marginRight: '8px' }}>
-                  {new Date().toLocaleTimeString()}
-                </span>
-                <span style={{ 
-                  backgroundColor: log.source === 'FRONTEND' ? 'rgba(96, 165, 250, 0.2)' : 'rgba(16, 185, 129, 0.2)',
-                  color: log.source === 'FRONTEND' ? '#60a5fa' : '#10b981',
-                  padding: '2px 4px', borderRadius: '4px', fontSize: '10px', fontWeight: 'bold', marginRight: '8px'
-                }}>
-                  {log.source}
-                </span>
-                <span style={{ color: getColor(log.type, log.source) }}>
-                  {log.message}
-                </span>
-              </div>
-            ))}
-            <div ref={logsEndRef} />
-          </div>
+    <section ref={windowRef} className="sc-win" style={windowStyle} role="dialog" aria-label="Terminal de Concorde" onPointerDownCapture={bringToFront}>
+      <div className="sc-bar" {...barProps}>
+        <span>CONCORDE DEVELOPER TERMINAL</span>
+        <div>
+          <button type="button" className="is-clear" onClick={() => setEntries([])}>CLEAR</button>
+          <button type="button" onClick={() => setIsOpen(false)} aria-label="Cerrar terminal">X</button>
         </div>
-      )}
-    </div>
+      </div>
+      <div className="sc-out" ref={outRef} onScroll={(e) => {
+        const el = e.currentTarget;
+        follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+      }}>
+        {entries.length === 0 && <div className="sc-empty">Esperando eventos del sistema. Escribe /help para ver los comandos.</div>}
+        {entries.map((entry) => {
+          if (entry.command) return <div key={entry.id} className="sc-cmd">&gt; {entry.command}</div>;
+          if (entry.blocks) return <div key={entry.id}>{entry.blocks.map((b, i) => <Block key={i} block={b} error={entry.failed} />)}</div>;
+          return (
+            <div key={entry.id} className={`sc-log is-${entry.type}${entry.source === 'FRONTEND' ? ' is-frontend' : ''}`}>
+              <time>{entry.time}</time><b>{entry.source}</b>{entry.message}
+            </div>
+          );
+        })}
+      </div>
+      <form className="sc-form" onSubmit={run}>
+        <span aria-hidden="true">&gt;</span>
+        <input ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={onKeyDown} maxLength={200}
+          placeholder={running ? 'Consultando...' : 'Escribe /help para ver los comandos'} aria-label="Comando" autoComplete="off" autoCapitalize="none" spellCheck="false" />
+      </form>
+    </section>
   );
 };
 

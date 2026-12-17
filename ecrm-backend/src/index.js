@@ -127,6 +127,7 @@ app.use('/api/daily-reviews', verificarToken, require('./routes/manualReviews'))
 app.use('/api/knowledge', verificarToken, require('./routes/knowledge'));
 app.use('/api/ai', verificarToken, require('./routes/ai'));
 app.use('/api/settings', verificarToken, requireSuperAdmin, require('./routes/settings'));
+app.use('/api/console', verificarToken, requireSuperAdmin, require('./routes/console'));
 app.use('/api/pet', verificarToken, requireStaff, require('./routes/pet'));
 app.use('/api/control', verificarToken, requireStaff, require('./routes/control'));
 app.use('/api/productivity', verificarToken, requireStaff, require('./routes/productivity'));

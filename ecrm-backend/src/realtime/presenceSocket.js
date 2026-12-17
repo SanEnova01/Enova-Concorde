@@ -54,7 +54,7 @@ function createPresence({ publish, loadUsers = loadStaff, graceMs = GRACE_MS }) 
     entry.timer.unref?.();
   };
 
-  return { join, leave };
+  return { join, leave, ids: () => new Set(online.keys()) };
 }
 
 // Valida el token de la conexión. Devuelve el usuario o lanza un error.
@@ -64,9 +64,12 @@ function staffFromToken(token) {
   return user;
 }
 
+let presence = null;
+const onlineIds = () => (presence ? presence.ids() : new Set());
+
 function attachPresence(io) {
   const channel = io.of('/presence');
-  const presence = createPresence({ publish: (users) => channel.emit('presence', users) });
+  presence = createPresence({ publish: (users) => channel.emit('presence', users) });
 
   channel.use((socket, next) => {
     try {
@@ -90,4 +93,4 @@ function attachPresence(io) {
   });
 }
 
-module.exports = { attachPresence, createPresence, staffFromToken, loadStaff };
+module.exports = { attachPresence, createPresence, staffFromToken, loadStaff, onlineIds };

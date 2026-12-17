@@ -427,6 +427,13 @@ function GlobalMach2() {
   return <Suspense fallback={null}><Mach2 key={token} /></Suspense>;
 }
 
+// Terminal del super admin: se renueva al iniciar o cerrar sesión
+function GlobalConsole() {
+  useLocation(); // vuelve a leer la sesión en cada cambio de página
+  const token = localStorage.getItem('crm_token');
+  return token ? <ServerConsole key={token} /> : null;
+}
+
 function ClientKnowledgeGuard() {
   const [loading, setLoading] = useState(true);
   const [hasAccess, setHasAccess] = useState(false);
@@ -587,7 +594,7 @@ function App() {
       </Suspense>
 
       <GlobalMach2 />
-      <ServerConsole />
+      <GlobalConsole />
     </BrowserRouter>
   );
 }

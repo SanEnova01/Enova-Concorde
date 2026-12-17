@@ -85,6 +85,24 @@ test('integración con Postgres', { skip: !enabled && 'sin DB_HOST/RUN_DB_TESTS 
     );
   });
 
+  await t.test('terminal: las consultas de los comandos funcionan en Postgres', async () => {
+    await db.raw('DROP TABLE IF EXISTS ai_usage_logs, system_alerts, users, audit_logs CASCADE');
+    await db.raw('CREATE TABLE ai_usage_logs (id serial PRIMARY KEY, module text, total_tokens int, cost_usd numeric, created_at timestamptz)');
+    await db.raw('CREATE TABLE system_alerts (id serial PRIMARY KEY, store_id text, alert_type text, severity text, message text, created_at timestamptz, resolved_at timestamptz)');
+    await db.raw('CREATE TABLE users (id serial PRIMARY KEY, name text, email text, role text)');
+    await db.raw('CREATE TABLE audit_logs (id serial PRIMARY KEY, user_name text, action text, details text, created_at timestamptz DEFAULT now())');
+    await db('ai_usage_logs').insert([
+      { module: 'CHAT', total_tokens: 10, cost_usd: 0.5, created_at: new Date() },
+      { module: 'CHAT', total_tokens: 10, cost_usd: 0.25, created_at: new Date(Date.now() - 10 * 86400000) },
+      { module: 'CHAT', total_tokens: 10, cost_usd: 9, created_at: new Date(Date.now() - 60 * 86400000) }
+    ]);
+    const Console = require('../src/services/ConsoleCommands');
+    assert.deepStrictEqual((await Console.run('/ia')).blocks[0].rows[0], ['CHAT', '$0.5000', '$0.5000', '$0.7500', 2, 20]);
+    for (const c of ['/help', '/stats', '/tickets', '/tickets cerrados', '/ticket 1', '/buscar t1', '/tiendas go', '/tienda s1', '/metricas s1', '/alertas', '/alertas s1', '/usuarios', '/actividad ana', '/sistema']) {
+      assert.ok((await Console.run(c)).ok, c);
+    }
+  });
+
   await t.test('productividad: conteos, tiempos y días en hora de Lima', async () => {
     const Productivity = require('../src/repositories/ProductivityRepository');
     await db.raw('DROP TABLE IF EXISTS store_daily_reviews, audit_logs CASCADE');

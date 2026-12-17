@@ -559,8 +559,6 @@
   .crm-main-content select.m-full { min-width: 0 !important; }
   /* Historial de revisiones: 5 indicadores en 3 columnas */
   .srh-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-  /* Consola del sistema: arriba de la barra inferior */
-  .sc-root { right: 12px !important; bottom: calc(var(--m-tab-h) + var(--m-safe-bottom) + 12px) !important; }
 
   /* Generador de reportes PDF: panel arriba, vista previa abajo (deslizable) */
   .rg-container { flex-direction: column !important; height: auto !important; overflow: visible !important; margin: -16px -16px 0; }

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import crmApi from '../../../api/crmApi';
 import { startVisiblePolling } from '../../../utils/visiblePolling';
+import { useWindowDrag } from '../../../utils/useWindowDrag';
 import Hologram from './Hologram';
 import './mach2.css';
 
@@ -78,6 +79,7 @@ const Mach2 = () => {
   const [pos, setPos] = useState(null); // null = esquina por defecto; cambia al arrastrarlo
   const [dragging, setDragging] = useState(false);
 
+  const { windowRef, windowStyle, barProps, bringToFront } = useWindowDrag();
   const drag = useRef(null);
   const logRef = useRef(null);
   const inputRef = useRef(null);
@@ -236,8 +238,8 @@ const Mach2 = () => {
   const status = thinking ? 'Consultando…' : critical ? 'Carga crítica' : 'En línea';
 
   return (
-    <section className={`mach mach-window mach-panel${beside ? ' is-beside' : ''}`} role="dialog" aria-label="M.A.C.H.2">
-      <div className="mach-title">
+    <section className={`mach mach-window mach-panel${beside ? ' is-beside' : ''}`} ref={windowRef} style={windowStyle} onPointerDownCapture={bringToFront} role="dialog" aria-label="M.A.C.H.2">
+      <div className="mach-title" {...barProps}>
         <span>M.A.C.H.2</span>
         <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar">X</button>
       </div>
