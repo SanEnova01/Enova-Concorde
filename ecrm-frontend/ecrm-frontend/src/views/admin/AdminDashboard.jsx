@@ -430,6 +430,8 @@ const [isMatrixMode, setIsMatrixMode] = useState(false);
         {/* COLUMNA DERECHA: STATUS DE TECNOLOGÍAS */}
         <div className="dash-side" style={{ flex: '1 1 300px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           
+          <OnlineUsersWidget />
+
           {/* 🌟 NUEVO WIDGET W95 */}
           <MyTicketsWidget myTickets={myTickets} navigate={navigate} maintenance={maintenance} />
 
@@ -439,8 +441,6 @@ const [isMatrixMode, setIsMatrixMode] = useState(false);
             ticketStatusStats={ticketStatusStats} 
           />
                     
-          <OnlineUsersWidget />
-
           {/* BOTÓN EASTER EGG */}
           <button 
             onClick={() => setIsMatrixMode(true)}
