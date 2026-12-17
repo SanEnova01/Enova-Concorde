@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import crmApi from '../../api/crmApi';
 import { todayLima } from '../../utils/warranty';
+import StoreMosaic from './StoreMosaic';
 
 function ClientsList() {
   const [clients, setClients] = useState([]);
@@ -23,7 +24,7 @@ function ClientsList() {
   });
 
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = viewMode === 'table' ? 15 : 9;
+  const itemsPerPage = 15; // solo la tabla usa páginas; la cuadrícula muestra todas las tiendas
 
   const [currentUser, setCurrentUser] = useState('');
   const [showMyStoresOnly, setShowMyStoresOnly] = useState(false);
@@ -342,56 +343,7 @@ function ClientsList() {
       )}
 
       {viewMode === 'grid' ? (
-        <div className="crm-grid-three-columns">
-          {currentItems.map(client => (
-            // Enlace real: permite clic derecho, Ctrl+clic y botón central para abrir en otra pestaña
-            <Link
-              key={client.id}
-              to={`/admin/clientes/${client.id}`}
-              className="crm-card-paper-clickable"
-              style={{ display: 'block', textDecoration: 'none' }}
-            >
-              <div className="crm-card-header-line" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ width: '40px', height: '40px', backgroundColor: '#f2f1ec', display: 'flex', justifyContent: 'center', alignItems: 'center', border: '1px solid #111111', overflow: 'hidden', flexShrink: 0 }}>
-                  {client.logo_url ? (
-                    <img src={getLogoUrl(client.logo_url)} alt={`Logo de ${client.name}`} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-                  ) : (
-                    <span style={{ fontSize: '15px', fontWeight: 'bold', letterSpacing: '1px' }}>
-                      {client.name ? client.name.substring(0, 2).toUpperCase() : 'NA'}
-                    </span>
-                  )}
-                </div>
-                <div style={{ flexGrow: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 'normal', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '140px' }}>
-                    {client.name}
-                  </h3>
-                  <span className="crm-badge">{client.plan_type}</span>
-                </div>
-              </div>
-
-              <div style={{ marginTop: '12px' }}>
-                <p className="crm-text-muted" style={{ margin: '6px 0' }}><strong>ID:</strong> {client.id}</p>
-                
-                {/* 🌟 VISTA SOLO LECTURA DEL RESPONSABLE */}
-                <div style={{ margin: '6px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <strong className="crm-text-muted">Asignado a:</strong>
-                  <span style={{ fontSize: '11px', fontWeight: 'bold', color: client.assigned_to ? '#111' : '#6b7280', backgroundColor: client.assigned_to ? '#f3f4f6' : 'transparent', padding: '2px 6px', borderRadius: '4px' }}>
-                    {client.assigned_to || 'Sin asignar'}
-                  </span>
-                </div>
-
-                <p className="crm-text-muted" style={{ margin: '6px 0', display: 'flex', alignItems: 'center' }}>
-                  <strong>Tecnología:</strong> 
-                  <span style={getTechBadgeStyle(client.tecnologia)}>
-                    {client.tecnologia || 'No indicada'}
-                  </span>
-                </p>
-                <p className="crm-text-muted" style={{ margin: '6px 0' }}><strong>Web:</strong> {client.web || 'No indicada'}</p>
-                <p className="crm-text-muted" style={{ margin: '6px 0' }}><strong>Tickets:</strong> {client.ticket_count}</p>
-              </div>
-            </Link>
-          ))}
-        </div>
+        <StoreMosaic clients={filteredClients} getLogoUrl={getLogoUrl} getTechBadgeStyle={getTechBadgeStyle} />
       ) : (
         <div className="m-card-wrap" style={{ backgroundColor: '#fff', border: '2px solid #111', borderRadius: '8px', boxShadow: '4px 4px 0px #111', overflowX: 'auto' }}>
           <table className="crm-table-data m-cards" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
@@ -462,7 +414,7 @@ function ClientsList() {
         <div className="crm-text-loading" style={{ marginTop: '20px' }}>No se encontraron clientes con los criterios ingresados.</div>
       )}
 
-      {totalPages > 1 && (
+      {viewMode === 'table' && totalPages > 1 && (
         <div className="crm-pagination-box">
           <button 
             disabled={currentPage === 1}

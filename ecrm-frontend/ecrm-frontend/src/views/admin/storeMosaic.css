@@ -1,0 +1,21 @@
+/* Tiendas: mosaico de logos y ventanita con los datos */
+.store-mosaic { display: grid; grid-template-columns: repeat(auto-fill, var(--tile)); gap: var(--gap); justify-content: start; }
+.store-tile { width: 100%; aspect-ratio: 1; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #fff; border: 1px solid #111; border-radius: 6px; overflow: hidden; text-decoration: none; color: #111; -webkit-touch-callout: none; transition: box-shadow .12s; }
+.store-tile img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.store-tile__name { padding: 3px; max-width: 100%; box-sizing: border-box; text-align: center; font-size: 11px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.store-tile.is-active, .store-tile:focus-visible { outline: 3px solid #FFD700; outline-offset: 0; box-shadow: 0 0 0 5px #111; position: relative; z-index: 1; }
+
+.store-card { position: fixed; z-index: 900; visibility: hidden; pointer-events: none; box-sizing: border-box; max-width: calc(100vw - 16px); background: #fff; color: #111; border: 2px solid #111; border-radius: 8px; box-shadow: 4px 4px 0 #111; padding: 14px; font-size: 12.5px; line-height: 1.4; }
+.store-card.is-touch { pointer-events: auto; }
+.store-card__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px dotted #999; font-size: 15px; overflow-wrap: anywhere; }
+.store-card__head .crm-badge { flex-shrink: 0; }
+.store-card dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; align-items: baseline; }
+.store-card dt { color: #666; }
+.store-card dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.store-card__open { display: block; margin-top: 12px; padding: 11px; background: #111; color: #FFD700; border-radius: 6px; text-align: center; font-weight: 800; text-decoration: none; }
+
+@media (max-width: 820px) {
+  .store-mosaic { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+
+}
+@media (prefers-reduced-motion: reduce) { .store-tile { transition: none; } }
