@@ -56,16 +56,21 @@ async function slackIdFor(email) {
   return slackIds.get(email);
 }
 
+// "Luis" · "Luis y Ana" · "Luis, Ana y Jefe"
+const joinNames = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} y ${list[list.length - 1]}` : list[0] || '');
+
 // Contenido del mensaje. Para cambiar qué datos se muestran, solo hay que tocar esta función.
-function buildMessage(ticket, storeName, baseUrl) {
+function buildMessage(ticket, storeName, baseUrl, recipient) {
+  const others = names(ticket.assigned_to).filter((n) => !same(n, recipient)).map(escape);
   const title = [ticket.serial_number || `#${ticket.id}`, ticket.name].filter(Boolean).map(escape).join(' · ');
   return [
     'Concorde te asignó un ticket:',
     `*${title}*`,
     `Tienda: ${escape(storeName || ticket.store_id || 'Sin tienda')}`,
     `Prioridad: ${PRIORITY[String(ticket.priority || '').toUpperCase()] || PRIORITY.MEDIUM}`,
+    others.length ? `También está asignado a ${joinNames(others)} para el trabajo en conjunto.` : null,
     `Ver detalles: ${baseUrl}/admin/tickets/${ticket.id}`
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }
 
 async function flush(key) {
@@ -91,7 +96,7 @@ async function flush(key) {
       if (i) await new Promise((done) => setTimeout(done, BETWEEN_MS));
       await callSlack('chat.postMessage', {
         channel,
-        text: buildMessage(t, storeNames[t.store_id], item.baseUrl),
+        text: buildMessage(t, storeNames[t.store_id], item.baseUrl, item.name),
         unfurl_links: 'false'
       });
       console.log(`[SLACK] Aviso enviado a ${item.name}: ${t.serial_number || t.id}`);
