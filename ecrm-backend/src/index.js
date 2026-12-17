@@ -157,7 +157,9 @@ require('./services/GmailSyncService');
 // ==========================================
 const http = require('http');
 const server = http.createServer(app);
-require('./realtime/consoleSocket').attachConsoleSocket(server);
+const io = require('./realtime/consoleSocket').attachConsoleSocket(server);
+// Usuarios en línea → realtime/presenceSocket.js
+require('./realtime/presenceSocket').attachPresence(io);
 
 
 // ==========================================

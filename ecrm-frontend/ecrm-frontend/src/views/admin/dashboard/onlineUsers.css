@@ -1,0 +1,19 @@
+/* Usuarios en línea: ventana retro con un tablero de luces industriales */
+.online-win { background: #f3f4f6; border: 2px solid; border-color: #fff #9ca3af #9ca3af #fff; padding: 2px; box-shadow: inset 1px 1px 0 #e5e7eb, inset -1px -1px 0 #4b5563, 0 4px 6px rgba(0, 0, 0, .1); font-family: 'Courier New', Courier, monospace; color: #111; }
+.online-win__title { display: flex; justify-content: space-between; background: #111; color: #FFD700; padding: 4px 8px; font-size: 12px; font-weight: 700; }
+.online-win__lost { padding: 6px 8px; font-size: 11px; background: #fff; }
+
+.online-board { list-style: none; margin: 0; padding: 14px 10px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 18px 8px; background: linear-gradient(160deg, #e9e6dc, #cfcabc); border: 1px solid; border-color: #888 #fff #fff #888; }
+.online-board.is-empty { display: block; text-align: center; font-size: 12px; }
+.online-board li { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; }
+
+.online-plate { background: #1d1715; color: #e8e4da; font-size: 9px; line-height: 1; padding: 3px 9px; box-shadow: 0 1px 1px rgba(0, 0, 0, .35); }
+.online-plate.is-name { box-sizing: border-box; max-width: 100%; margin-bottom: 10px; padding: 4px 6px; font-size: 11px; font-weight: 700; color: #FFD700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+
+.online-lamp { width: 26px; height: 26px; margin: 6px 0 10px; border-radius: 50%; border: 4px solid #2b2624; box-sizing: content-box; box-shadow: 0 0 0 1px #8d877b, 2px 4px 5px rgba(0, 0, 0, .4); transition: background .25s, box-shadow .25s, border-color .25s; }
+.online-lamp:last-child { margin-bottom: 0; }
+.online-lamp.is-red { background: radial-gradient(circle at 35% 30%, #a8443c, #6d1712 70%); }
+.online-lamp.is-green { background: radial-gradient(circle at 35% 30%, #3c9c74, #0d5a3b 70%); }
+.online-lamp.is-red.is-lit { border-color: #d9382b; background: radial-gradient(circle, #fff 0 25%, #ffd9b8 45%, #ff4a2e 85%); box-shadow: 0 0 0 1px #b5271b, 0 0 14px 4px rgba(255, 52, 30, .6); }
+.online-lamp.is-green.is-lit { border-color: #12b76a; background: radial-gradient(circle, #fff 0 35%, #c9ffe2 55%, #19e386 90%); box-shadow: 0 0 0 1px #07824a, 0 0 18px 7px rgba(16, 225, 125, .7); }
+@media (prefers-reduced-motion: reduce) { .online-lamp { transition: none; } }

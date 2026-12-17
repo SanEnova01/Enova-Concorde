@@ -32,6 +32,7 @@ import Login from './views/admin/Login';
 const ReportGenerator = lazy(() => import('./views/admin/ReportGenerator'));
 import ProtectedRoute from './components/ProtectedRoute';
 import crmApi from './api/crmApi';
+import { syncPresence } from './utils/presence';
 import CockpitSky from './views/admin/dashboard/CockpitSky';
 const ImageExtractorView = lazy(() => import('./views/admin/ImageExtractorView'));
 const ProductivityView = lazy(() => import('./views/admin/ProductivityView'));
@@ -95,6 +96,13 @@ function AdminLayout({ children }) {
         .catch(err => console.error("Error al verificar licencia CoopPilot:", err));
     }
   }, [userRole]);
+
+  // Marca a la persona como en línea mientras tenga Concorde abierto (solo equipo)
+  useEffect(() => {
+    syncPresence(userRole !== 'client');
+    // Al salir del panel se revisa si cerró sesión; entre páginas la conexión se mantiene
+    return () => { setTimeout(() => { if (!localStorage.getItem('crm_token')) syncPresence(false); }, 0); };
+  }, [userRole, token]);
 
   useEffect(() => {
     setIsMobileMenuOpen(false);

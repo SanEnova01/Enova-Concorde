@@ -12,6 +12,7 @@ import AnalyzerStatusWidget from './dashboard/AnalyzerStatusWidget';
 import TopBarWidget from './dashboard/TopBarWidget';
 import MyTicketsWidget from './dashboard/MyTicketsWidget';
 import StoreMonitorWidget from './dashboard/StoreMonitorWidget';
+import OnlineUsersWidget from './dashboard/OnlineUsersWidget';
 
 function AdminDashboard() {
   const [stats, setStats] = useState({ tickets: 0, clients: 0 });
@@ -438,6 +439,8 @@ const [isMatrixMode, setIsMatrixMode] = useState(false);
             ticketStatusStats={ticketStatusStats} 
           />
                     
+          <OnlineUsersWidget />
+
           {/* BOTÓN EASTER EGG */}
           <button 
             onClick={() => setIsMatrixMode(true)}
