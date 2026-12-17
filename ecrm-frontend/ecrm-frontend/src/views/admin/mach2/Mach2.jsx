@@ -28,7 +28,7 @@ const SUGGESTIONS = [
 const TOOL_LABELS = {
   buscar_tienda: 'tiendas', ver_ticket: 'ticket', buscar_tickets: 'tickets', tickets_de_tienda: 'tickets de la tienda',
   metricas_tienda: 'métricas', alertas_tienda: 'alertas', conocimiento_tienda: 'base de conocimiento',
-  guia_plataforma: 'guía de la plataforma', guia_concorde: 'guía de Concorde',
+  guia_plataforma: 'guía de la plataforma', guia_concorde: 'guía de Concorde', productividad_equipo: 'productividad',
 };
 
 const isMobileViewport = () => window.matchMedia('(max-width: 820px)').matches;

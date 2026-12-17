@@ -139,6 +139,10 @@ test('integración con Postgres', { skip: !enabled && 'sin DB_HOST/RUN_DB_TESTS 
     ]);
 
     const r = await Productivity.getReport({ from: '2026-10-01', to: '2026-10-03', assignee: 'pia' });
+    // M.A.C.H.2 consulta el mismo cálculo
+    const mach = await require('../src/services/PetTools').HANDLERS.productividad_equipo({ desde: '2026-10-01', hasta: '2026-10-03', persona: 'pia' });
+    assert.deepStrictEqual(mach.resumen, r.resumen);
+    assert.strictEqual(mach.periodo.persona, 'pia');
     assert.deepStrictEqual(r.warnings, []);
     assert.deepStrictEqual(r.resumen, { creados: 5, resueltos: 3, pendientes: 1, horas_promedio: 14, medidos: 2, largos: 0, sin_inicio: 0 });
     assert.deepStrictEqual(r.resueltos, [{ responsable: 'Pia', resueltos: 3, cerrados: 2, horas_promedio: 14, horas_mediana: 14, medidos: 2, largos: 0, sin_inicio: 0 }]);

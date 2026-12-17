@@ -2,6 +2,7 @@ const db = require('../config/db');
 const { toDateText } = require('./WarrantyService');
 const { playbookText, PLAYBOOKS } = require('../ai/playbooks');
 const { GUIDE, TOPICS } = require('../ai/concordeGuide');
+const ProductivityRepository = require('../repositories/ProductivityRepository');
 // 'ai' es un módulo ESM: en Node 18 (Railway) no se puede usar require(); se carga con import() al construir las herramientas
 
 // ==========================================
@@ -124,6 +125,25 @@ const HANDLERS = {
     };
   },
 
+  // Mismo cálculo que Concorde Tools > Productividad del Equipo (resumido para que quepa en la respuesta)
+  async productividad_equipo({ desde, hasta, persona, sin_automaticos = false }) {
+    const today = ProductivityRepository.limaToday();
+    const r = await ProductivityRepository.getReport({
+      from: desde || `${today.slice(0, 8)}01`, // por defecto, el mes en curso
+      to: hasta || undefined,
+      assignee: persona ? String(persona).slice(0, 60) : undefined,
+      exclude_team: sin_automaticos ? '1' : undefined
+    });
+    return {
+      periodo: { desde: r.filtros.from, hasta: r.filtros.to, dias: r.filtros.dias, persona: r.filtros.assignee || 'todo el equipo' },
+      como_se_mide: 'Horas corridas (24/7) desde que el ticket pasa a En progreso hasta que se cierra. No entran al tiempo los automáticos ni los de más de 72 h (largos), pero sí cuentan como resueltos. sin_inicio = resueltos que nunca pasaron por En progreso.',
+      resumen: r.resumen,
+      resueltos_por_persona: r.resueltos.slice(0, 10),
+      pendientes_hoy_por_persona: r.carga.slice(0, 10).map((c) => pick(c, ['responsable', 'pendientes', 'en_progreso', 'alta_prioridad', 'dias_mas_antiguo'])),
+      revisiones_diarias: (r.revisiones || []).slice(0, 10)
+    };
+  },
+
   // Guías fijas (no consultan la base)
   async guia_plataforma({ plataforma }) {
     return { guia: playbookText(plataforma) || `No tengo guía para "${clean(plataforma)}".` };
@@ -172,6 +192,16 @@ const SCHEMAS = {
     description: 'Base de conocimiento de una tienda: preguntas frecuentes, políticas de envío, devoluciones, garantías.',
     params: { tienda: { type: 'string', description: 'Nombre o id de la tienda' } },
     required: ['tienda']
+  },
+  productividad_equipo: {
+    description: 'Productividad del equipo en un período: tickets creados, resueltos y pendientes, tiempo promedio y mediana de resolución por persona, carga actual y revisiones diarias. Úsala para medir efectividad o rendimiento.',
+    params: {
+      desde: { type: 'string', description: 'Fecha inicial AAAA-MM-DD (hora de Lima). Por defecto, el día 1 del mes en curso.' },
+      hasta: { type: 'string', description: 'Fecha final AAAA-MM-DD. Por defecto, hoy.' },
+      persona: { type: 'string', description: 'Nombre de un responsable para ver solo sus datos. Vacío = todo el equipo.' },
+      sin_automaticos: { type: 'boolean', description: 'true = excluye los tickets sin responsable (Enova Team, los del bot).' }
+    },
+    required: []
   },
   guia_plataforma: {
     description: 'Guía técnica de una plataforma de e-commerce: límites, dónde mirar y causas frecuentes de fallos.',
