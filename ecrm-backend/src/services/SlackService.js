@@ -15,6 +15,11 @@ const BETWEEN_MS = 1000; // Slack admite cerca de 1 mensaje por segundo por conv
 const DONE = ['CLOSED', 'RESOLVED'];
 const PRIORITY = { LOW: '🟢 Baja', MEDIUM: '🟡 Media', HIGH: '🟠 Alta', CRITICAL: '🔴 Crítica' };
 
+// En el registro de Railway se ve al arrancar si los avisos están activos (nunca el token)
+console.log(process.env.SLACK_BOT_TOKEN
+  ? '[SLACK] Avisos de asignación activos.'
+  : '[SLACK] Avisos apagados: este servicio no tiene la variable SLACK_BOT_TOKEN.');
+
 const pending = new Map(); // nombre -> { name, baseUrl, req, ids, timer }
 const slackIds = new Map(); // correo -> id de Slack
 
@@ -89,6 +94,7 @@ async function flush(key) {
         text: buildMessage(t, storeNames[t.store_id], item.baseUrl),
         unfurl_links: 'false'
       });
+      console.log(`[SLACK] Aviso enviado a ${item.name}: ${t.serial_number || t.id}`);
     }
   } catch (err) {
     const reason = err.message === 'users_not_found' ? 'su correo de Concorde no existe en Slack' : err.message;
@@ -99,21 +105,20 @@ async function flush(key) {
 }
 
 /**
- * Avisa a las personas que se acaban de AGREGAR a un ticket (no a quien ya estaba ni a uno mismo).
- * @param {object} req petición (quién asigna y desde qué dominio)
+ * Avisa a las personas que se acaban de AGREGAR a un ticket (no a quien ya estaba). Asignarse uno mismo también avisa.
+ * @param {object} req petición (desde qué dominio se asigna)
  * @param {object} ticket ticket ya guardado
  * @param {string} before responsables antes del cambio
  */
 function notifyAssignment(req, ticket, before = '') {
   if (!process.env.SLACK_BOT_TOKEN || !ticket) return;
   if (DONE.includes(String(ticket.status || '').toUpperCase())) return;
-  const actor = clean(req.adminUser?.name);
   const previous = names(before);
   const origin = req.headers?.origin;
   const baseUrl = (origin && isAllowedOrigin(origin) ? origin : ALLOWED_ORIGINS[0]).replace(/\/+$/, '');
 
   names(ticket.assigned_to)
-    .filter((n) => !previous.some((p) => same(p, n)) && !same(n, actor))
+    .filter((n) => !previous.some((p) => same(p, n)))
     .forEach((name) => {
       const key = name.toLowerCase();
       const item = pending.get(key) || { name, baseUrl, req, ids: new Set() };

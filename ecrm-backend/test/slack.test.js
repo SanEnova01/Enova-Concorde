@@ -76,16 +76,22 @@ test('asignación en bloque: un mensaje individual por ticket', async (t) => {
   assert.deepStrictEqual(sent.map((m) => m.text.match(/tickets\/(\d)$/)[1]).sort(), ['1', '2', '3']);
 });
 
-test('no avisa: edición sin cambio de responsable, a uno mismo, desasignado enseguida, cerrado', async (t) => {
+test('no avisa: edición sin cambio de responsable, desasignado enseguida, cerrado', async (t) => {
   const { Slack, call } = await setup(t);
   await call('PUT', '/1', { name: 'otro' });
   await call('PUT', '/1', { name: 'otro', assigned_to: 'Luis' });
-  await call('PUT', '/1', { assigned_to: 'Luis, Jefe' });
   await call('PUT', '/2', { assigned_to: 'Luis, Ana' });
   await call('PUT', '/2', { assigned_to: 'Luis' });
   await call('PATCH', '/3/status', { status: 'CLOSED', assigned_to: 'Ana' });
   await Slack.flushAll();
   assert.strictEqual(sent.length, 0);
+});
+
+test('asignarse un ticket a uno mismo también avisa', async (t) => {
+  const { Slack, call } = await setup(t);
+  await call('PUT', '/1', { assigned_to: 'Luis, Jefe' });
+  await Slack.flushAll();
+  assert.deepStrictEqual(sent.map((m) => m.channel), ['U-jefe@enova.agency']);
 });
 
 test('también avisa al crear un ticket ya asignado', async (t) => {
