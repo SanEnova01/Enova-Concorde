@@ -55,6 +55,7 @@ test('chat con IA: usa el modelo y la personalidad de Configuración y los datos
   assert.strictEqual(call.model, 'anthropic/claude-haiku-5.5');
   assert.match(call.system, /M\.A\.C\.H\.2[\s\S]*directo/);
   assert.match(call.system, /Habla como piloto/);
+  assert.match(call.system, /contacto con Santiago por Slack/, 'las instrucciones salen de src/ai/mach2.md');
   assert.match(call.prompt, /tickets_abiertos/);
   assert.match(call.prompt, /¿cómo vamos\?/);
 });

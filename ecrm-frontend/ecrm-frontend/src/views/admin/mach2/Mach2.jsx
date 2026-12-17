@@ -31,7 +31,7 @@ const TOOL_LABELS = {
 
 const isMobileViewport = () => window.matchMedia('(max-width: 820px)').matches;
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
-const orbSize = (mobile) => (mobile ? 68 : 104);
+const orbSize = (mobile) => (mobile ? 64 : 96); // lado del holograma cerrado
 const defaultPos = (mobile) => (mobile ? { right: 14, bottom: 84 } : { right: 24, bottom: 24 });
 
 // Sesión actual (el backend vuelve a exigir el rol en /api/pet)
@@ -183,8 +183,8 @@ const Mach2 = ({ ticketStatusStats, myTickets }) => {
     d.moved = true;
     setDragging(true);
     setPos({
-      right: clamp(d.pos.right - dx, 6, window.innerWidth - size - 6),
-      bottom: clamp(d.pos.bottom - dy, mobile ? 72 : 6, window.innerHeight - size - 6),
+      right: clamp(d.pos.right - dx, 6, window.innerWidth - size - 20),
+      bottom: clamp(d.pos.bottom - dy, mobile ? 72 : 6, window.innerHeight - size - 42),
     });
   };
   const onPointerEnd = () => { window.setTimeout(() => { drag.current = null; }, 0); setDragging(false); };
@@ -200,7 +200,7 @@ const Mach2 = ({ ticketStatusStats, myTickets }) => {
         )}
         <button
           type="button"
-          className={`mach-orb__button${dragging ? ' is-dragging' : ''}`}
+          className={`mach-window mach-orb__button${dragging ? ' is-dragging' : ''}`}
           aria-label="Abrir M.A.C.H.2, el asistente de Concorde"
           title="M.A.C.H.2"
           onPointerDown={onPointerDown}
@@ -209,32 +209,30 @@ const Mach2 = ({ ticketStatusStats, myTickets }) => {
           onPointerCancel={onPointerEnd}
           onClick={() => { if (!drag.current?.moved) openPanel(); }}
         >
-          <Hologram size={size} state={state} still={still} />
+          <span className="mach-orb__label">M.A.C.H.2</span>
+          <span className="mach-screen"><Hologram size={size} state={state} still={still} /></span>
         </button>
       </div>
     );
   }
 
-  const status = thinking ? 'Consultando…' : critical ? 'Carga crítica de tickets' : 'En línea';
+  const status = thinking ? 'Consultando…' : critical ? 'Carga crítica' : 'En línea';
 
   return (
-    <section className="mach mach-panel" role="dialog" aria-label="M.A.C.H.2">
-      <header className="mach-head">
-        <Hologram size={mobile ? 104 : 140} state={state} still={still} />
-        <div>
-          <h2>M.A.C.H.2</h2>
-          <p>{status}</p>
-          <div className="mach-stats">
-            <div><b>{openTickets}</b>activos</div>
-            <div><b>{Number(stats.RESOLVED || 0)}</b>resueltos</div>
-            <div><b>{mine}</b>tuyos</div>
-          </div>
+    <section className="mach mach-window mach-panel" role="dialog" aria-label="M.A.C.H.2">
+      <div className="mach-title">
+        <span>M.A.C.H.2</span>
+        <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar">X</button>
+      </div>
+      <div className="mach-screen">
+        <div className={`mach-status${critical ? ' is-alert' : ''}`}>{status}</div>
+        <Hologram size={mobile ? 174 : 210} cell={3} state={state} still={still} />
+        <div className="mach-stats">
+          <div><b>{openTickets}</b> activos</div>
+          <div><b>{Number(stats.RESOLVED || 0)}</b> resueltos</div>
+          <div><b>{mine}</b> tuyos</div>
         </div>
-        <div className="mach-tools">
-          <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar">✕</button>
-          {chat.length > 0 && <button type="button" onClick={() => setChat([])} disabled={thinking}>Limpiar</button>}
-        </div>
-      </header>
+      </div>
 
       <div className="mach-log" ref={logRef} aria-live="polite">
         {!config.ai_enabled && (
@@ -248,7 +246,7 @@ const Mach2 = ({ ticketStatusStats, myTickets }) => {
             {actions.chat && (
               <div className="mach-suggest">
                 {SUGGESTIONS.map((s) => (
-                  <button key={s.label} type="button" onClick={() => {
+                  <button key={s.label} type="button" className="mach-btn" onClick={() => {
                     if (!s.fill) { send(s.label); return; }
                     setInput(s.fill);
                     inputRef.current?.focus();
@@ -279,7 +277,8 @@ const Mach2 = ({ ticketStatusStats, myTickets }) => {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(input); } }}
           />
-          <button type="submit" disabled={thinking || !input.trim()}>Enviar</button>
+          <button type="submit" className="mach-btn" disabled={thinking || !input.trim()}>Enviar</button>
+          {chat.length > 0 && <button type="button" className="mach-btn" onClick={() => setChat([])} disabled={thinking}>Limpiar</button>}
         </form>
       )}
     </section>
