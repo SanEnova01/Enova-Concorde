@@ -309,7 +309,7 @@ async function getReport(query) {
 }
 
 module.exports = {
-  getReport, parseFilters, FilterError, UNASSIGNED_LABEL, limaToday, addDays,
+  getReport, parseFilters, FilterError, UNASSIGNED_LABEL, limaToday, addDays, isYmd, inRange,
   // Consultas sueltas (las usa el comparador de períodos)
   queries: { getSummary, getResolved, getStores, getTrend, getMonthly, getReviews, getActivity, optional }
 };

@@ -12,7 +12,7 @@ const filterStyle = (active) => ({
 
 // CABECERA Y CONTROLES (pestañas B2B/B2C, vista, búsqueda, responsable, activos/cerrados)
 const TicketsToolbar = ({
-  filters, updateFilters, searchTerm, setSearchTerm, onClear, adminUsers, stores, counts, onNewTicket
+  filters, updateFilters, searchTerm, setSearchTerm, onClear, adminUsers, stores, counts, onNewTicket, onHistory
 }) => {
   const ticketView = filters.canal;
   const viewMode = filters.vista;
@@ -39,6 +39,7 @@ const TicketsToolbar = ({
         >
           📧
         </button>
+        <button type="button" onClick={onHistory} className="crm-btn-border" title="Descargar el histórico de atenciones en PDF" style={{ padding: '10px 14px' }}>Histórico PDF</button>
         <button onClick={onNewTicket} className="crm-btn-black">Nuevo Ticket</button>
       </div>
     </div>

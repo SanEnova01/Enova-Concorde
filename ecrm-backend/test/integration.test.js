@@ -244,6 +244,26 @@ test('integración con Postgres', { skip: !enabled && 'sin DB_HOST/RUN_DB_TESTS 
     assert.strictEqual(new Date(otraVez.in_progress_at).getTime(), new Date(enCurso.in_progress_at).getTime());
   });
 
+  await t.test('histórico de atenciones: rango en hora de Lima, alcance, tienda y diarios', async () => {
+    const H = require('../src/repositories/TicketHistoryRepository');
+    const names = async (q) => (await H.list(H.parseFilters({ from: '2026-10-01', to: '2026-10-03', store_id: 'hist', ...q }))).map((x) => x.name);
+    const daily = DailyTicketService.DAILY_TICKET_NAME;
+    const row = (name, status, created_at, closed_at) => ({ name, store_id: 'hist', status, created_at, closed_at });
+    await db('tickets').insert([
+      row(daily, 'CLOSED', '2026-10-01T15:00:00Z', '2026-10-01T16:00:00Z'),
+      row('p1', 'RESOLVED', '2026-10-01T15:00:00Z', '2026-10-01T19:00:00Z'),
+      row('p2', 'CLOSED', '2026-10-02T15:00:00Z', null), // sin fecha de cierre: usa la de creación
+      row('p3', 'OPEN', '2026-10-02T15:00:00Z', null),
+      row('p4', 'CLOSED', '2026-10-04T03:00:00Z', '2026-10-04T06:00:00Z')
+    ]);
+    assert.deepStrictEqual(await names({}), [daily, 'p1', 'p2']); // p4 se cerró el 4 en Lima
+    assert.deepStrictEqual(await names({ daily: '0' }), ['p1', 'p2']);
+    assert.deepStrictEqual((await names({ scope: 'all', daily: '0' })).sort(), ['p1', 'p2', 'p3', 'p4']);
+    assert.deepStrictEqual(await names({ store_id: 'nada' }), []);
+    assert.strictEqual(await H.count(H.parseFilters({ from: '2026-10-01', to: '2026-10-04', store_id: 'hist' })), 4);
+    for (const q of [{}, { from: '2026-02-31' }, { from: '2026-10-05', to: '2026-10-01' }]) assert.throws(() => H.parseFilters(q));
+  });
+
   await t.test('comparador: mes contra mes, año con serie mensual y semestre', async () => {
     const Compare = require('../src/repositories/ProductivityCompareRepository');
     // "Cmp": septiembre 2 resueltos (2 h y 4 h), octubre 4 resueltos (1 h cada uno)

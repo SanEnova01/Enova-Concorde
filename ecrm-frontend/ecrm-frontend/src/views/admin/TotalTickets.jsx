@@ -10,6 +10,7 @@ import TicketsKanbanView from './TotalTickets/TicketsKanbanView';
 import TicketsCalendarView from './TotalTickets/TicketsCalendarView';
 import CreateTicketModal from './TotalTickets/CreateTicketModal';
 import DayTicketsModal from './TotalTickets/DayTicketsModal';
+import HistoryPdfModal from './TotalTickets/HistoryPdfModal';
 import useTicketFilters from './TotalTickets/useTicketFilters';
 
 const LIST_ITEMS_PER_PAGE = 20;
@@ -38,6 +39,7 @@ function TotalTickets() {
   const [adminUsers, setAdminUsers] = useState([]); // Usuarios reales de la BD
   const [selectedDayTickets, setSelectedDayTickets] = useState(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const [initDone, setInitDone] = useState(false);
   const [ticketsLoaded, setTicketsLoaded] = useState(false);
   const [listLoading, setListLoading] = useState(false);
@@ -444,7 +446,10 @@ function TotalTickets() {
         stores={stores}
         counts={counts[ticketView]}
         onNewTicket={() => setShowCreateModal(true)}
+        onHistory={() => setShowHistory(true)}
       />
+
+      {showHistory && <HistoryPdfModal stores={stores} onClose={() => setShowHistory(false)} />}
 
       {/* BARRA DE ACCIONES MASIVAS (EDICIÓN Y ELIMINACIÓN) */}
       {isList && selectedIds.length > 0 && (

@@ -4,6 +4,9 @@ const db = require('../config/db');
 const TicketRepository = require('../repositories/TicketRepository');
 const { registrarTicketEnHub } = require('../services/HubSyncService');
 const SlackService = require('../services/SlackService');
+const TicketHistory = require('../repositories/TicketHistoryRepository');
+const { FilterError } = require('../repositories/ProductivityRepository');
+const { requireStaff } = require('../middleware/auth');
 
 // Responsables antes de un cambio (solo si la petición toca ese campo), para avisar por Slack a los nuevos
 async function assigneesBefore(id, body = {}) {
@@ -113,6 +116,22 @@ router.get('/stats', async (req, res) => {
   } catch (error) {
     console.error('[TICKETS] Error en stats:', error.message);
     res.status(500).json({ success: false, error: 'Error interno del servidor.' });
+  }
+});
+
+// GET: Histórico de atenciones para el PDF. ?from=AAAA-MM-DD&to=&scope=done|all&store_id=&daily=0
+// Con ?count=1 devuelve solo la cantidad (vista previa del modal).
+router.get('/history', requireStaff, async (req, res) => {
+  try {
+    const filters = TicketHistory.parseFilters(req.query);
+    if (req.query.count === '1') return res.json({ success: true, data: { total: await TicketHistory.count(filters) } });
+    const data = await TicketHistory.list(filters);
+    req.logActivity?.('DESCARGAR_HISTORICO', `Histórico de atenciones del ${filters.from} al ${filters.to}${filters.storeId ? ` (${filters.storeId})` : ''}: ${data.length} tickets`);
+    res.json({ success: true, data });
+  } catch (error) {
+    if (error instanceof FilterError) return res.status(400).json({ success: false, error: error.message });
+    console.error('[TICKETS] Error en el histórico:', error.message);
+    res.status(500).json({ success: false, error: 'No se pudo preparar el histórico.' });
   }
 });
 
