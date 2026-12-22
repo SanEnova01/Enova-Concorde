@@ -119,14 +119,14 @@ router.get('/stats', async (req, res) => {
   }
 });
 
-// GET: Histórico de atenciones para el PDF. ?from=AAAA-MM-DD&to=&scope=done|all&store_id=&daily=0
+// GET: Histórico de atenciones para el PDF. ?from=AAAA-MM-DD&to=&scope=done|all&store_id=&daily=0 (store_id se puede repetir)
 // Con ?count=1 devuelve solo la cantidad (vista previa del modal).
 router.get('/history', requireStaff, async (req, res) => {
   try {
     const filters = TicketHistory.parseFilters(req.query);
     if (req.query.count === '1') return res.json({ success: true, data: { total: await TicketHistory.count(filters) } });
     const data = await TicketHistory.list(filters);
-    req.logActivity?.('DESCARGAR_HISTORICO', `Histórico de atenciones del ${filters.from} al ${filters.to}${filters.storeId ? ` (${filters.storeId})` : ''}: ${data.length} tickets`);
+    req.logActivity?.('DESCARGAR_HISTORICO', `Histórico de atenciones del ${filters.from} al ${filters.to}${filters.storeIds.length ? ` (${filters.storeIds.join(', ')})` : ''}: ${data.length} tickets`);
     res.json({ success: true, data });
   } catch (error) {
     if (error instanceof FilterError) return res.status(400).json({ success: false, error: error.message });

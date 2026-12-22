@@ -19,13 +19,25 @@ const HistoryPdfModal = ({ stores, onClose }) => {
   });
   const [to, setTo] = useState(today);
   const [scope, setScope] = useState('done');
-  const [storeId, setStoreId] = useState('');
+  const [picked, setPicked] = useState([]); // ids de tiendas; vacío = todas
+  const [search, setSearch] = useState('');
   const [daily, setDaily] = useState(true);
   const [preview, setPreview] = useState({ key: '', total: null, error: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const params = new URLSearchParams({ from, to, scope, ...(storeId ? { store_id: storeId } : {}), ...(daily ? {} : { daily: '0' }) }).toString();
+  const query = new URLSearchParams({ from, to, scope, ...(daily ? {} : { daily: '0' }) });
+  picked.forEach((id) => query.append('store_id', id));
+  const params = query.toString();
+
+  const nameOf = (s) => s.name || s.id;
+  const chosen = stores.filter((s) => picked.includes(String(s.id)));
+  const text = search.trim().toLowerCase();
+  const visible = stores.filter((s) => `${nameOf(s)} ${s.id}`.toLowerCase().includes(text));
+  const toggle = (id) => {
+    setError('');
+    setPicked((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
 
   // Cuántas atenciones entran, antes de descargar
   useEffect(() => {
@@ -49,8 +61,9 @@ const HistoryPdfModal = ({ stores, onClose }) => {
         crmApi.get(`/tickets/history?${params}`),
         import('../../../utils/ticketHistoryPdf')
       ]);
-      const store = stores.find((s) => String(s.id) === storeId);
-      buildHistoryPdf(res.data.data, { from, to, scopeLabel: SCOPES[scope], storeName: store ? store.name || store.id : 'Todas las tiendas' })
+      const names = chosen.map(nameOf).join(', ');
+      const storeName = !chosen.length ? 'Todas las tiendas' : names.length <= 80 ? names : `${chosen.length} tiendas`;
+      buildHistoryPdf(res.data.data, { from, to, scopeLabel: SCOPES[scope], storeName })
         .save(`Historico_atenciones_${from}_a_${to}.pdf`);
       localStorage.setItem(SAVED_FROM, from);
       onClose();
@@ -78,19 +91,31 @@ const HistoryPdfModal = ({ stores, onClose }) => {
               {Object.entries(SCOPES).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
             </select>
           </label>
-          <label style={{ ...field, flexBasis: '100%' }}>Tienda
-            <select className="crm-select-dropdown" style={control} value={storeId} onChange={change(setStoreId)}>
-              <option value="">Todas las tiendas</option>
-              {stores.map((s) => <option key={s.id} value={s.id}>{s.name || s.id}</option>)}
-            </select>
-          </label>
+          <div role="group" aria-label="Tiendas" style={{ ...field, flexBasis: '100%' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+              <span>Tiendas: {chosen.length ? chosen.map(nameOf).join(', ') : 'todas'}</span>
+              {chosen.length > 0 && (
+                <button type="button" onClick={() => setPicked([])} style={{ flexShrink: 0, padding: 0, border: 0, background: 'none', font: 'inherit', color: '#b91c1c', textDecoration: 'underline', cursor: 'pointer' }}>Quitar</button>
+              )}
+            </div>
+            <input type="search" className="crm-input-text" style={control} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar y marcar una o varias tiendas" aria-label="Buscar tienda" />
+            <div style={{ height: '132px', overflowY: 'auto', border: '1px solid #d1d5db', borderRadius: '8px', padding: '4px 10px', fontWeight: 'normal' }}>
+              {visible.map((s) => (
+                <label key={s.id} style={{ display: 'flex', gap: '8px', alignItems: 'center', padding: '5px 0', cursor: 'pointer' }}>
+                  <input type="checkbox" checked={picked.includes(String(s.id))} onChange={() => toggle(String(s.id))} />
+                  {nameOf(s)}
+                </label>
+              ))}
+              {visible.length === 0 && <div style={{ padding: '5px 0' }}>No hay tiendas con ese nombre.</div>}
+            </div>
+          </div>
           <label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px', cursor: 'pointer' }}>
             <input type="checkbox" checked={daily} onChange={change(setDaily)} />
             Incluir las revisiones diarias (Status diario)
           </label>
         </div>
         <p role="status" style={{ margin: '16px 0', fontSize: '13px', color: message ? '#b91c1c' : 'inherit' }}>
-          {message || (!ready ? 'Contando atenciones...' : preview.total === 0 ? 'No hay atenciones en ese período.' : `Se descargarán ${preview.total} atenciones.`)}
+          {message || (!ready ? 'Contando atenciones...' : preview.total === 0 ? 'No hay atenciones en ese período.' : `Se descargarán ${preview.total} atenciones${chosen.length ? '.' : ' de TODOS los clientes. Si es para un cliente, marca sus tiendas.'}`)}
         </p>
         <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
           <button type="button" className="crm-btn-border" onClick={onClose} disabled={busy}>Cancelar</button>

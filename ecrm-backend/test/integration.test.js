@@ -260,6 +260,9 @@ test('integración con Postgres', { skip: !enabled && 'sin DB_HOST/RUN_DB_TESTS 
     assert.deepStrictEqual(await names({ daily: '0' }), ['p1', 'p2']);
     assert.deepStrictEqual((await names({ scope: 'all', daily: '0' })).sort(), ['p1', 'p2', 'p3', 'p4']);
     assert.deepStrictEqual(await names({ store_id: 'nada' }), []);
+    await db('tickets').insert({ name: 'otra', store_id: 'hist2', status: 'CLOSED', created_at: '2026-10-03T15:00:00Z', closed_at: '2026-10-03T16:00:00Z' });
+    assert.deepStrictEqual(await names({ store_id: ['hist', 'hist2'], daily: '0' }), ['p1', 'p2', 'otra']);
+    assert.ok(!('assigned_to' in (await H.list(H.parseFilters({ from: '2026-10-01', store_id: 'hist' })))[0])); // el PDF es para el cliente
     assert.strictEqual(await H.count(H.parseFilters({ from: '2026-10-01', to: '2026-10-04', store_id: 'hist' })), 4);
     for (const q of [{}, { from: '2026-02-31' }, { from: '2026-10-05', to: '2026-10-01' }]) assert.throws(() => H.parseFilters(q));
   });
