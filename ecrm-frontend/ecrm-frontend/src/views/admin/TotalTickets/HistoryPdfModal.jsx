@@ -8,6 +8,21 @@ const SCOPES = {
   done: 'Atendidas (resueltas y cerradas)',
   all: 'Todas las registradas (incluye pendientes)'
 };
+const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+// Meses entre dos fechas AAAA-MM-DD, ambos incluidos: [{ key: '2026-10', label: 'Octubre 2026' }]
+const monthsBetween = (from, to) => {
+  const list = [];
+  let [y, m] = from.split('-').map(Number);
+  const [lastY, lastM] = to.split('-').map(Number);
+  while (y >= 2000 && (y < lastY || (y === lastY && m <= lastM))) {
+    list.push({ key: `${y}-${String(m).padStart(2, '0')}`, label: `${MONTHS[m - 1]} ${y}` });
+    m += 1;
+    if (m > 12) { m = 1; y += 1; }
+  }
+  return list;
+};
+const box = { overflowY: 'auto', border: '1px solid #d1d5db', borderRadius: '8px', padding: '4px 10px', fontWeight: 'normal' };
+const option = { display: 'flex', gap: '8px', alignItems: 'center', padding: '5px 0', cursor: 'pointer' };
 const field = { display: 'flex', flexDirection: 'column', gap: '4px', flex: '1 1 160px', minWidth: 0, fontSize: '13px', fontWeight: 'bold' };
 const control = { width: '100%', boxSizing: 'border-box' };
 
@@ -21,6 +36,7 @@ const HistoryPdfModal = ({ stores, onClose }) => {
   const [scope, setScope] = useState('done');
   const [picked, setPicked] = useState([]); // ids de tiendas; vacío = todas
   const [search, setSearch] = useState('');
+  const [notSent, setNotSent] = useState([]); // meses cuyo informe mensual NO se envió
   const [daily, setDaily] = useState(true);
   const [preview, setPreview] = useState({ key: '', total: null, error: '' });
   const [busy, setBusy] = useState(false);
@@ -34,6 +50,10 @@ const HistoryPdfModal = ({ stores, onClose }) => {
   const chosen = stores.filter((s) => picked.includes(String(s.id)));
   const text = search.trim().toLowerCase();
   const visible = stores.filter((s) => `${nameOf(s)} ${s.id}`.toLowerCase().includes(text));
+  // Informes mensuales: uno por mes desde el mes elegido; se desmarca el que no se haya enviado
+  const months = from && to ? monthsBetween(from, to) : [];
+  const sent = months.filter((m) => !notSent.includes(m.key));
+  const toggleMonth = (key) => setNotSent((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
   const toggle = (id) => {
     setError('');
     setPicked((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -62,8 +82,8 @@ const HistoryPdfModal = ({ stores, onClose }) => {
         import('../../../utils/ticketHistoryPdf')
       ]);
       const names = chosen.map(nameOf).join(', ');
-      const storeName = !chosen.length ? 'Todas las tiendas' : names.length <= 80 ? names : `${chosen.length} tiendas`;
-      buildHistoryPdf(res.data.data, { from, to, scopeLabel: SCOPES[scope], storeName })
+      const clientName = !chosen.length ? 'Todas las tiendas' : names.length <= 240 ? names : `${chosen.length} tiendas`;
+      buildHistoryPdf(res.data.data, { from, to, clientName, named: chosen.length > 0, scope, reports: sent.map((m) => m.label) })
         .save(`Historico_atenciones_${from}_a_${to}.pdf`);
       localStorage.setItem(SAVED_FROM, from);
       onClose();
@@ -77,7 +97,7 @@ const HistoryPdfModal = ({ stores, onClose }) => {
 
   return (
     <div className="crm-modal-mask" onClick={() => !busy && onClose()}>
-      <div className="crm-modal-content" role="dialog" aria-label="Histórico de atenciones" onClick={(e) => e.stopPropagation()}>
+      <div className="crm-modal-content" style={{ maxHeight: 'calc(94dvh - 58px)', overflowY: 'auto' }} role="dialog" aria-label="Histórico de atenciones" onClick={(e) => e.stopPropagation()}>
         <h3 className="crm-section-title" style={{ marginTop: 0 }}>Histórico de atenciones</h3>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px' }}>
           <label style={field}>Desde
@@ -99,14 +119,25 @@ const HistoryPdfModal = ({ stores, onClose }) => {
               )}
             </div>
             <input type="search" className="crm-input-text" style={control} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar y marcar una o varias tiendas" aria-label="Buscar tienda" />
-            <div style={{ height: '132px', overflowY: 'auto', border: '1px solid #d1d5db', borderRadius: '8px', padding: '4px 10px', fontWeight: 'normal' }}>
+            <div style={{ ...box, height: '100px' }}>
               {visible.map((s) => (
-                <label key={s.id} style={{ display: 'flex', gap: '8px', alignItems: 'center', padding: '5px 0', cursor: 'pointer' }}>
+                <label key={s.id} style={option}>
                   <input type="checkbox" checked={picked.includes(String(s.id))} onChange={() => toggle(String(s.id))} />
                   {nameOf(s)}
                 </label>
               ))}
               {visible.length === 0 && <div style={{ padding: '5px 0' }}>No hay tiendas con ese nombre.</div>}
+            </div>
+          </div>
+          <div role="group" aria-label="Informes mensuales enviados" style={{ ...field, flexBasis: '100%' }}>
+            <span>Informes mensuales enviados: {sent.length}</span>
+            <div style={{ ...box, maxHeight: '92px', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(135px, 1fr))', columnGap: '10px' }}>
+              {months.map((m) => (
+                <label key={m.key} style={option}>
+                  <input type="checkbox" checked={!notSent.includes(m.key)} onChange={() => toggleMonth(m.key)} />
+                  {m.label}
+                </label>
+              ))}
             </div>
           </div>
           <label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px', cursor: 'pointer' }}>
